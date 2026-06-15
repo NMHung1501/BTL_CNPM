@@ -1,0 +1,189 @@
+@model IEnumerable<QuanAnNhatBan.Models.DonHang>
+@{
+    ViewData["Title"] = "Quản Lý Đơn Hàng";
+    Layout = null;
+    var currentFilter = ViewBag.CurrentFilter as string;
+}
+
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIWAMI Admin - Đơn Hàng</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
+                    colors: {
+                        darkGold: '#C5A880',
+                        adminBg: '#09090B',
+                        cardBg: '#18181B',
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="font-sans antialiased bg-adminBg text-gray-100 min-h-screen flex">
+
+    <!-- 1. SIDEBAR -->
+    <aside class="w-64 bg-black border-r border-white/5 flex flex-col justify-between flex-shrink-0 h-screen sticky top-0 hidden md:flex">
+        <div class="p-6">
+            <div class="flex items-center space-x-3 mb-10 pb-4 border-b border-white/5">
+                <span class="font-serif text-xl font-bold tracking-widest text-darkGold">極 KIWAMI ADMIN</span>
+            </div>
+            <nav class="space-y-1">
+                <a href="/Admin/Dashboard" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Tổng quan</span>
+                </a>
+                <a href="/Admin/DonHang" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium bg-white/5 border-l-2 border-darkGold text-white rounded-r-xl transition-all">
+                    <i data-lucide="shopping-cart" class="w-4 h-4 text-darkGold"></i>
+                    <span>Đơn hàng</span>
+                </a>
+                <a href="/Admin/DatBan" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <span>Duyệt đặt bàn</span>
+                </a>
+                <a href="/Admin/MonAn" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="chef-hat" class="w-4 h-4"></i>
+                    <span>Thực đơn (Món ăn)</span>
+                </a>
+                <a href="/Admin/DanhGia" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="star" class="w-4 h-4"></i>
+                    <span>Xem đánh giá</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Khách hàng</span>
+                </a>
+            </nav>
+        </div>
+        <div class="p-6 border-t border-white/5 bg-white/[0.01]">
+            <a href="/Account/Logout" class="flex items-center space-x-3 text-xs text-red-400 hover:text-red-300 transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Thoát hệ quản trị</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- 2. CONTENT -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <header class="h-20 bg-black/40 border-b border-white/5 backdrop-blur-md px-6 flex items-center justify-between z-10 sticky top-0">
+            <h1 class="text-lg font-bold text-white">Quản Lý Đơn Hàng</h1>
+        </header>
+
+        <main class="p-6 md:p-8 space-y-6">
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-xs text-emerald-300 flex items-center space-x-2">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                    <span>@TempData["SuccessMessage"]</span>
+                </div>
+            }
+
+            <!-- Bộ lọc trạng thái đơn hàng -->
+            <div class="flex items-center space-x-3 overflow-x-auto pb-2 border-b border-white/5 no-scrollbar">
+                <a href="/Admin/DonHang" 
+                   class="px-5 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all border @(string.IsNullOrEmpty(currentFilter) ? "bg-darkGold text-black border-darkGold" : "border-white/10 text-gray-400 hover:text-white")">
+                    Tất cả
+                </a>
+                <a href="/Admin/DonHang?statusFilter=Pending" 
+                   class="px-5 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all border @(currentFilter == "Pending" ? "bg-amber-500/20 text-amber-400 border-amber-500/30" : "border-white/10 text-gray-400 hover:text-white")">
+                    Chờ duyệt (Pending)
+                </a>
+                <a href="/Admin/DonHang?statusFilter=Preparing" 
+                   class="px-5 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all border @(currentFilter == "Preparing" ? "bg-sky-500/20 text-sky-400 border-sky-500/30" : "border-white/10 text-gray-400 hover:text-white")">
+                    Đang làm (Preparing)
+                </a>
+                <a href="/Admin/DonHang?statusFilter=Completed" 
+                   class="px-5 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all border @(currentFilter == "Completed" ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "border-white/10 text-gray-400 hover:text-white")">
+                    Hoàn thành (Completed)
+                </a>
+                <a href="/Admin/DonHang?statusFilter=Canceled" 
+                   class="px-5 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all border @(currentFilter == "Canceled" ? "bg-red-500/20 text-red-400 border-red-500/30" : "border-white/10 text-gray-400 hover:text-white")">
+                    Đã hủy (Canceled)
+                </a>
+            </div>
+
+            <!-- TABLE -->
+            <div class="bg-cardBg border border-white/5 rounded-3xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead class="bg-black/40 text-[10px] text-gray-400 uppercase tracking-widest font-bold border-b border-white/5">
+                            <tr>
+                                <th class="p-5">Mã đơn</th>
+                                <th class="p-5">Khách hàng</th>
+                                <th class="p-5">Thời gian đặt</th>
+                                <th class="p-5">Nhân viên nhận</th>
+                                <th class="p-5">Tổng tiền (VNĐ)</th>
+                                <th class="p-5">Trạng thái hiện tại</th>
+                                <th class="p-5 text-right">Cập nhật trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            @foreach (var order in Model)
+                            {
+                                <tr class="hover:bg-white/[0.02] transition-colors">
+                                    <td class="p-5 font-bold text-gray-400 text-xs">#@order.MaDonHang</td>
+                                    <td class="p-5">
+                                        <span class="block text-white font-medium">@order.KhachHang?.HoTen</span>
+                                        <span class="block text-[10px] text-gray-500">SĐT: @order.KhachHang?.SoDienThoai</span>
+                                    </td>
+                                    <td class="p-5 text-gray-300 text-xs">@order.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td class="p-5 text-gray-400 text-xs">@order.NhanVien?.HoTen</td>
+                                    <td class="p-5 text-darkGold font-bold">@order.TongTien.ToString("N0")</td>
+                                    <td class="p-5">
+                                        @if (order.TrangThai == "Pending")
+                                        {
+                                            <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[10px] font-semibold">Chờ duyệt</span>
+                                        }
+                                        else if (order.TrangThai == "Preparing")
+                                        {
+                                            <span class="px-2 py-0.5 rounded bg-sky-500/10 text-sky-500 border border-sky-500/20 text-[10px] font-semibold">Đang chuẩn bị</span>
+                                        }
+                                        else if (order.TrangThai == "Completed")
+                                        {
+                                            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] font-semibold">Đã hoàn thành</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="px-2 py-0.5 rounded bg-red-500/10 text-red-500 border border-red-500/20 text-[10px] font-semibold">Đã hủy</span>
+                                        }
+                                    </td>
+                                    <td class="p-5 text-right">
+                                        <!-- Form đổi trạng thái nhanh -->
+                                        <form action="/Admin/UpdateOrderStatus" method="post" class="inline-flex space-x-2">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="orderId" value="@order.MaDonHang" />
+                                            
+                                            <select name="status" onchange="this.form.submit()" 
+                                                    class="px-2.5 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs focus:outline-none focus:border-darkGold text-gray-300">
+                                                <option value="" disabled selected>Chọn trạng thái...</option>
+                                                <option value="Pending" class="bg-cardBg">Chờ duyệt</option>
+                                                <option value="Preparing" class="bg-cardBg">Đang chuẩn bị</option>
+                                                <option value="Completed" class="bg-cardBg">Hoàn thành</option>
+                                                <option value="Canceled" class="bg-cardBg">Hủy đơn</option>
+                                            </select>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>lucide.createIcons();</script>
+</body>
+</html>

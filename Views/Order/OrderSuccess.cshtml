@@ -1,0 +1,88 @@
+@model QuanAnNhatBan.Models.DonHang
+@{
+    ViewData["Title"] = "Đặt Món Thành Công";
+}
+
+<div class="min-h-[75vh] flex items-center justify-center px-6 py-12 bg-[#0A0A0A]">
+    <div class="max-w-xl w-full bg-black/60 border border-white/10 backdrop-blur-xl p-8 md:p-10 rounded-3xl text-center space-y-8 shadow-2xl">
+        
+        <!-- Icon thành công -->
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+            <i data-lucide="check" class="w-8 h-8"></i>
+        </div>
+
+        <!-- Tiêu đề -->
+        <div class="space-y-2">
+            <h1 class="font-serif text-3xl font-bold tracking-wide">Đặt Bàn Thành Công!</h1>
+            <p class="text-xs text-gray-400">Cảm ơn quý khách đã tin tưởng lựa chọn KIWAMI Restaurant.</p>
+        </div>
+
+        <!-- Thông tin đơn hàng (Hóa đơn tóm tắt) -->
+        <div class="bg-white/5 border border-white/5 rounded-2xl p-6 text-left space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-darkGold border-b border-white/5 pb-2.5">Hóa Đơn Chi Tiết</h3>
+            
+            <div class="text-xs space-y-2.5">
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Mã đơn hàng:</span>
+                    <span class="font-semibold text-white">#@Model.MaDonHang</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Thời gian đặt:</span>
+                    <span class="text-white">@Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Trạng thái đơn:</span>
+                    <span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-400 font-semibold">
+                        @Model.TrangThai
+                    </span>
+                </div>
+            </div>
+
+            <!-- Các món ăn -->
+            <div class="border-t border-white/5 pt-4 space-y-3">
+                <span class="text-[10px] uppercase tracking-widest text-gray-500 font-bold block">Danh sách món ăn</span>
+                @if (Model.ChiTietDonHangs != null)
+                {
+                    foreach (var item in Model.ChiTietDonHangs)
+                    {
+                        <div class="flex justify-between text-xs">
+                            <span class="text-gray-300">@item.MonAn?.TenMon <span class="text-gray-500 ml-1">x @item.SoLuong</span></span>
+                            <span class="text-white">@((item.DonGia * item.SoLuong).ToString("N0")) VNĐ</span>
+                        </div>
+                    }
+                }
+            </div>
+
+            <!-- Khuyến mại & Tổng tiền -->
+            <div class="border-t border-white/5 pt-4 space-y-2 text-xs">
+                @if (Model.KhuyenMai != null)
+                {
+                    <div class="flex justify-between text-emerald-400">
+                        <span>Khuyến mại áp dụng:</span>
+                        <span>@Model.KhuyenMai.TenChuongTrinh (@Model.KhuyenMai.MaGiamGia)</span>
+                    </div>
+                }
+                <div class="flex justify-between text-sm font-bold border-t border-white/5 pt-3">
+                    <span class="text-darkGold">Tổng thanh toán:</span>
+                    <span class="text-darkGold">@Model.TongTien.ToString("N0") VNĐ</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hướng dẫn kế tiếp -->
+        <p class="text-[11px] text-gray-500 leading-relaxed max-w-sm mx-auto">
+            Nhân viên lễ tân sẽ liên hệ trực tiếp với quý khách qua số điện thoại đăng ký trong vòng 5 phút để xác nhận vị trí bàn ăn. Xin quý khách vui lòng giữ máy.
+        </p>
+
+        <!-- Nút thao tác -->
+        <div class="pt-4 flex flex-col sm:flex-row justify-center gap-4">
+            <a href="/Order" class="px-6 py-3 bg-white/5 hover:bg-white/10 text-xs font-semibold uppercase tracking-wider rounded-xl border border-white/10 transition-colors">
+                Tiếp Tục Chọn Món
+            </a>
+            <a href="/" class="px-6 py-3 bg-darkGold hover:bg-lightGold text-black font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md shadow-darkGold/10">
+                Về Trang Chủ
+            </a>
+        </div>
+
+    </div>
+</div>

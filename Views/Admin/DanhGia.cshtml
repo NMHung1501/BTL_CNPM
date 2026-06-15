@@ -1,0 +1,209 @@
+@model IEnumerable<QuanAnNhatBan.Models.DanhGia>
+@{
+    ViewData["Title"] = "Xem Đánh Giá";
+    Layout = null;
+
+    // Tính toán các thống kê nhanh
+    int totalReviews = Model?.Count() ?? 0;
+    double avgStars = totalReviews > 0 && Model != null ? Model.Average(d => d.DiemSo) : 0.0;
+    int fiveStarsCount = Model?.Count(d => d.DiemSo == 5) ?? 0;
+}
+
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIWAMI Admin - Xem Đánh Giá</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
+                    colors: {
+                        darkGold: '#C5A880',
+                        lightGold: '#E5D5B8',
+                        adminBg: '#09090B',
+                        cardBg: '#18181B',
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="font-sans antialiased bg-adminBg text-gray-100 min-h-screen flex">
+
+    <!-- 1. SIDEBAR -->
+    <aside class="w-64 bg-black border-r border-white/5 flex flex-col justify-between flex-shrink-0 h-screen sticky top-0 hidden md:flex">
+        <div class="p-6">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-3 mb-10 pb-4 border-b border-white/5">
+                <span class="font-serif text-xl font-bold tracking-widest text-darkGold">極 KIWAMI ADMIN</span>
+            </div>
+
+            <!-- Menu Navigation -->
+            <nav class="space-y-1">
+                <a href="/Admin/Dashboard" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Tổng quan</span>
+                </a>
+                <a href="/Admin/DonHang" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                    <span>Đơn hàng</span>
+                </a>
+                <a href="/Admin/DatBan" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <span>Duyệt đặt bàn</span>
+                </a>
+                <a href="/Admin/MonAn" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="chef-hat" class="w-4 h-4"></i>
+                    <span>Thực đơn (Món ăn)</span>
+                </a>
+                <a href="/Admin/DanhGia" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium bg-white/5 border-l-2 border-darkGold text-white rounded-r-xl transition-all">
+                    <i data-lucide="star" class="w-4 h-4 text-darkGold"></i>
+                    <span>Xem đánh giá</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Khách hàng</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                    <span>Báo cáo doanh thu</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Logout -->
+        <div class="p-6 border-t border-white/5 bg-white/[0.01]">
+            <a href="/Account/Logout" class="flex items-center space-x-3 text-xs text-red-400 hover:text-red-300 transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Thoát hệ quản trị</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- 2. MAIN CONTENT -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- HEADER -->
+        <header class="h-20 bg-black/40 border-b border-white/5 backdrop-blur-md px-6 flex items-center justify-between z-10 sticky top-0">
+            <h1 class="text-lg font-bold text-white">Quản Lý Đánh Giá Từ Khách Hàng</h1>
+            
+            <div class="flex items-center space-x-4">
+                <span class="text-xs text-gray-400">Admin: <span class="text-white font-medium">@User.Identity?.Name</span></span>
+            </div>
+        </header>
+
+        <!-- CONTAINER -->
+        <main class="p-6 md:p-8 space-y-8">
+            
+            <!-- THỐNG KÊ NHANH -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Card 1: Tổng đánh giá -->
+                <div class="bg-cardBg border border-white/5 p-6 rounded-2xl flex items-center justify-between hover:border-darkGold/20 transition-all">
+                    <div>
+                        <span class="text-[10px] text-gray-500 uppercase tracking-widest font-bold block">Tổng số đánh giá</span>
+                        <h2 class="text-3xl font-bold mt-1 text-white">@totalReviews</h2>
+                    </div>
+                    <span class="p-3 bg-darkGold/10 text-darkGold rounded-xl">
+                        <i data-lucide="message-square" class="w-5 h-5"></i>
+                    </span>
+                </div>
+
+                <!-- Card 2: Điểm trung bình -->
+                <div class="bg-cardBg border border-white/5 p-6 rounded-2xl flex items-center justify-between hover:border-darkGold/20 transition-all">
+                    <div>
+                        <span class="text-[10px] text-gray-500 uppercase tracking-widest font-bold block">Điểm trung bình</span>
+                        <h2 class="text-3xl font-bold mt-1 text-darkGold">@avgStars.ToString("0.0") <span class="text-sm font-normal text-gray-500">/ 5.0</span></h2>
+                    </div>
+                    <span class="p-3 bg-amber-500/10 text-amber-500 rounded-xl">
+                        <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+                    </span>
+                </div>
+
+                <!-- Card 3: Đánh giá tuyệt đối -->
+                <div class="bg-cardBg border border-white/5 p-6 rounded-2xl flex items-center justify-between hover:border-darkGold/20 transition-all">
+                    <div>
+                        <span class="text-[10px] text-gray-500 uppercase tracking-widest font-bold block">Đánh giá 5 sao</span>
+                        <h2 class="text-3xl font-bold mt-1 text-emerald-400">@fiveStarsCount</h2>
+                    </div>
+                    <span class="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl">
+                        <i data-lucide="award" class="w-5 h-5"></i>
+                    </span>
+                </div>
+            </div>
+
+            <!-- DANH SÁCH BÌNH LUẬN & ĐÁNH GIÁ (GRID) -->
+            <div class="space-y-4">
+                <h3 class="text-sm font-semibold text-gray-300">Ý kiến phản hồi gần đây</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var review in Model)
+                        {
+                            <div class="bg-cardBg border border-white/5 p-6 rounded-3xl hover:border-darkGold/20 transition-all space-y-4 relative overflow-hidden">
+                                <!-- Background light effect -->
+                                <div class="absolute w-24 h-24 rounded-full bg-darkGold/5 blur-2xl -top-10 -right-10"></div>
+                                
+                                <div class="flex justify-between items-start">
+                                    <!-- Người dùng -->
+                                    <div class="flex items-center space-x-3.5">
+                                        <div class="w-10 h-10 rounded-xl bg-darkGold/10 border border-darkGold/20 flex items-center justify-center font-bold text-darkGold uppercase text-sm">
+                                            @(string.IsNullOrEmpty(review.KhachHang?.HoTen) ? "K" : review.KhachHang.HoTen.Substring(0, 1))
+                                        </div>
+                                        <div>
+                                            <span class="block text-sm font-semibold text-white">@review.KhachHang?.HoTen</span>
+                                            <span class="block text-[10px] text-gray-500">SĐT: @review.KhachHang?.SoDienThoai</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Số sao -->
+                                    <div class="flex items-center space-x-0.5 text-darkGold">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            <i data-lucide="star" class="w-4 h-4 @(i <= review.DiemSo ? "fill-current text-darkGold" : "text-gray-700")"></i>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Món ăn liên quan -->
+                                <div class="flex items-center space-x-2 bg-black/40 border border-white/5 px-3 py-1.5 rounded-xl text-xs w-fit">
+                                    <span class="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Món ăn:</span>
+                                    <span class="text-darkGold font-semibold">@review.MonAn?.TenMon</span>
+                                    <span class="px-1.5 py-0.5 bg-white/5 border border-white/10 rounded text-[8px] text-gray-400">@review.MonAn?.PhanLoai</span>
+                                </div>
+
+                                <!-- Ý kiến phản hồi -->
+                                <p class="text-xs text-gray-300 font-light italic leading-relaxed bg-white/[0.01] border border-white/[0.02] p-3.5 rounded-xl">
+                                    "@review.BinhLuan"
+                                </p>
+
+                                <!-- Footer card -->
+                                <div class="flex justify-between items-center text-[9px] text-gray-500 pt-2 border-t border-white/5">
+                                    <span>Mã đánh giá: #@review.MaDanhGia</span>
+                                    <span>Thời gian: @review.NgayDanhGia.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="md:col-span-2 py-16 text-center text-xs text-gray-500 italic flex flex-col items-center justify-center space-y-3 border border-dashed border-white/10 rounded-3xl bg-cardBg">
+                            <i data-lucide="frown" class="w-10 h-10 text-gray-600"></i>
+                            <span>Chưa nhận được phản hồi hay đánh giá nào từ khách hàng.</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>lucide.createIcons();</script>
+</body>
+</html>

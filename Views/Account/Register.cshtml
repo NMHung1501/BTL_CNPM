@@ -1,0 +1,91 @@
+@{
+    ViewData["Title"] = "Đăng Ký Khách Hàng";
+}
+
+<div class="min-h-[85vh] flex items-center justify-center px-6 py-12 relative overflow-hidden bg-[#0A0A0A]">
+    <!-- Decor 3D Glowing Lights -->
+    <div class="absolute w-[500px] h-[500px] rounded-full bg-darkGold/5 blur-[120px] -bottom-40 -left-40"></div>
+    <div class="absolute w-[400px] h-[400px] rounded-full bg-amber-500/5 blur-[100px] -top-40 -right-40"></div>
+
+    <div class="w-full max-w-md bg-black/60 border border-white/10 backdrop-blur-xl p-8 md:p-10 rounded-3xl shadow-2xl relative z-10">
+        <div class="text-center mb-8">
+            <span class="font-serif text-3xl font-bold tracking-widest text-darkGold text-glow">極 KIWAMI</span>
+            <h2 class="text-xl font-light text-gray-200 mt-3 tracking-wider">Đăng ký tài khoản mới</h2>
+            <p class="text-xs text-gray-500 mt-1">Trở thành thành viên để tích điểm và nhận ưu đãi</p>
+        </div>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-300">
+                <div asp-validation-summary="All" class="list-disc pl-4 space-y-1"></div>
+            </div>
+        }
+
+        <form action="/Account/Register" method="post" class="space-y-5">
+            @Html.AntiForgeryToken()
+
+            <!-- Họ tên -->
+            <div class="space-y-2">
+                <label for="fullName" class="text-xs text-gray-400 font-medium tracking-wider uppercase">Họ và tên</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    </span>
+                    <input type="text" id="fullName" name="fullName" required 
+                           class="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold focus:ring-1 focus:ring-darkGold transition-all" 
+                           placeholder="Nguyễn Văn A" />
+                </div>
+            </div>
+
+            <!-- Số điện thoại -->
+            <div class="space-y-2">
+                <label for="phone" class="text-xs text-gray-400 font-medium tracking-wider uppercase">Số điện thoại</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                        <i data-lucide="phone" class="w-4 h-4"></i>
+                    </span>
+                    <input type="tel" id="phone" name="phone" required 
+                           class="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold focus:ring-1 focus:ring-darkGold transition-all" 
+                           placeholder="0901234567" />
+                </div>
+            </div>
+
+            <!-- Tên đăng nhập -->
+            <div class="space-y-2">
+                <label for="username" class="text-xs text-gray-400 font-medium tracking-wider uppercase">Tên đăng nhập</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                        <i data-lucide="shield" class="w-4 h-4"></i>
+                    </span>
+                    <input type="text" id="username" name="username" required 
+                           class="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold focus:ring-1 focus:ring-darkGold transition-all" 
+                           placeholder="username123" />
+                </div>
+            </div>
+
+            <!-- Mật khẩu -->
+            <div class="space-y-2">
+                <label for="password" class="text-xs text-gray-400 font-medium tracking-wider uppercase">Mật khẩu</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                    </span>
+                    <input type="password" id="password" name="password" required 
+                           class="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold focus:ring-1 focus:ring-darkGold transition-all" 
+                           placeholder="••••••••" />
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" 
+                    class="w-full py-4 bg-darkGold text-black font-semibold text-xs uppercase tracking-widest rounded-xl hover:bg-lightGold hover:shadow-lg hover:shadow-darkGold/10 transition-all duration-300">
+                Đăng Ký Tài Khoản
+            </button>
+        </form>
+
+        <div class="mt-8 pt-6 border-t border-white/5 text-center text-xs text-gray-500">
+            <span>Đã có tài khoản? </span>
+            <a href="/Account/Login" class="text-darkGold hover:underline font-semibold ml-1">Đăng nhập</a>
+        </div>
+    </div>
+</div>

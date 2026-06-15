@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - KIWAMI - Nhà Hàng Nhật Bản Cao Cấp</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (Play CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        darkGold: '#C5A880',
+                        lightGold: '#E5D5B8',
+                        luxuryBlack: '#0D0D0D',
+                        glassBlack: 'rgba(13, 13, 13, 0.7)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <!-- GSAP & ScrollTrigger -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        body {
+            background-color: #0D0D0D;
+            color: #F3F4F6;
+            overflow-x: hidden;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0D0D0D;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C5A880;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #E5D5B8;
+        }
+        .text-glow {
+            text-shadow: 0 0 10px rgba(197, 168, 128, 0.3);
+        }
+
+        /* ===== LOADING SCREEN ===== */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* Rich radial background: warm dark gold glow at the center fading into dark black */
+            background: radial-gradient(circle at center, #16100a 0%, #050505 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: transform 1.2s cubic-bezier(0.85, 0, 0.15, 1), opacity 1.2s cubic-bezier(0.85, 0, 0.15, 1), visibility 1.2s;
+            overflow: hidden;
+        }
+
+        .loading-screen.hidden {
+            transform: translateY(-100%);
+            opacity: 0.95;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* Ambient warm glow in loading background */
+        .loading-bg-glow {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(197, 168, 128, 0.08) 0%, rgba(197, 168, 128, 0.02) 50%, transparent 100%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 1;
+            filter: blur(40px);
+            animation: glowBreathe 8s ease-in-out infinite;
+        }
+
+        @@keyframes glowBreathe {
+            0%, 100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.6;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.25);
+                opacity: 1;
+            }
+        }
+
+        /* Particle container & styles */
+        .loading-particles {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+            overflow: hidden;
+        }
+        
+        .loading-particle {
+            position: absolute;
+            background: rgba(197, 168, 128, 0.4);
+            border-radius: 50%;
+        }
+
+        @@keyframes particleFloat {
+            0% {
+                opacity: 0;
+                transform: translateY(0) translateX(0);
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.3;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-105vh) translateX(80px);
+            }
+        }
+
+        .loading-logo-wrapper {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .loading-logo {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .logo-char {
+            display: inline-block;
+            font-family: 'Playfair Display', serif;
+            font-size: 4.5rem;
+            font-weight: 700;
+            color: #C5A880; /* darkGold */
+            opacity: 0;
+            transform: translateY(30px) scale(0.8);
+            filter: blur(8px);
+            animation: charReveal 1.2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            animation-delay: 0.3s;
+        }
+
+        .loading-sub {
+            display: block;
+            font-size: 1rem;
+            font-family: 'Outfit', sans-serif;
+            color: #E5D5B8; /* lightGold */
+            letter-spacing: 0.15em;
+            margin-top: 0.75rem;
+            opacity: 0;
+            transform: translateY(15px);
+            animation: subReveal 1.2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            animation-delay: 0.9s;
+            text-transform: uppercase;
+        }
+
+        .loading-bar-wrapper {
+            position: relative;
+            z-index: 3;
+            width: 250px;
+            height: 1.5px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 2px;
+            overflow: hidden;
+            transform: scaleX(0);
+            animation: wrapperDraw 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            animation-delay: 1.2s;
+        }
+
+        .loading-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #C5A880, #E5D5B8);
+            width: 0%;
+            animation: fillProgress 1.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            animation-delay: 1.6s;
+            box-shadow: 0 0 10px rgba(197, 168, 128, 0.4);
+        }
+
+        /* Animations */
+        @@keyframes charReveal {
+            0% {
+                opacity: 0;
+                transform: translateY(30px) scale(0.8);
+                filter: blur(8px);
+                text-shadow: 0 0 0px rgba(197, 168, 128, 0);
+            }
+            50% {
+                text-shadow: 0 0 12px rgba(197, 168, 128, 0.4);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                filter: blur(0);
+                text-shadow: 0 0 20px rgba(197, 168, 128, 0.15), 0 0 2px rgba(197, 168, 128, 0.6);
+            }
+        }
+
+        @@keyframes subReveal {
+            0% {
+                opacity: 0;
+                letter-spacing: 0.15em;
+                transform: translateY(15px);
+            }
+            100% {
+                opacity: 0.85;
+                letter-spacing: 0.6em;
+                transform: translateY(0);
+            }
+        }
+
+        @@keyframes wrapperDraw {
+            0% {
+                transform: scaleX(0);
+            }
+            100% {
+                transform: scaleX(1);
+            }
+        }
+
+        @@keyframes fillProgress {
+            0% {
+                width: 0%;
+            }
+            100% {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased">
+    <!-- ===== LOADING SCREEN ===== -->
+    @if (ViewContext.RouteData.Values["controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["action"]?.ToString() == "Index")
+    {
+        <div class="loading-screen" id="loading-screen">
+            <div class="loading-bg-glow"></div>
+            <div class="loading-particles" id="loading-particles"></div>
+            
+            <div class="loading-logo-wrapper">
+                <div class="loading-logo">
+                    <span class="logo-char">極</span>
+                </div>
+                <span class="loading-sub">KIWAMI</span>
+            </div>
+            <div class="loading-bar-wrapper">
+                <div class="loading-bar"></div>
+            </div>
+        </div>
+    }
+    <!-- Header/Navbar -->
+    <header class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-white/5 bg-glassBlack backdrop-blur-md">
+        <nav class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <a href="/" class="flex items-center space-x-3 group">
+                <span class="font-serif text-2xl font-bold tracking-widest text-darkGold transition-colors duration-300 group-hover:text-lightGold">極 KIWAMI</span>
+            </a>
+
+            <!-- Navigation Links -->
+            <div class="hidden md:flex items-center space-x-10 text-sm tracking-wider font-light uppercase text-gray-300">
+                <a href="/" class="hover:text-darkGold transition-colors duration-200">Trang chủ</a>
+                <a href="#about" class="hover:text-darkGold transition-colors duration-200">Câu chuyện</a>
+                <a href="#space" class="hover:text-darkGold transition-colors duration-200">Không gian</a>
+                <a href="/Order" class="hover:text-darkGold transition-colors duration-200">Thực đơn</a>
+                <a href="/Order#booking" class="px-5 py-2 rounded-full border border-darkGold/30 text-darkGold hover:bg-darkGold hover:text-black transition-all duration-300">Đặt bàn</a>
+            </div>
+
+            <!-- User Authentication Status -->
+            <div class="flex items-center space-x-4">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="flex items-center space-x-3">
+                        <span class="text-xs text-gray-400">Xin chào, <span class="text-darkGold font-medium">@User.Identity.Name</span></span>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a href="/Admin/Dashboard" class="text-xs px-3 py-1.5 bg-darkGold/20 hover:bg-darkGold/30 text-darkGold rounded border border-darkGold/30 transition-colors">Quản trị</a>
+                        }
+                        <a href="/Account/Logout" class="text-xs text-red-400 hover:text-red-300 transition-colors">Đăng xuất</a>
+                    </div>
+                }
+                else
+                {
+                    <a href="/Account/Login" class="text-sm font-light text-gray-300 hover:text-darkGold transition-colors">Đăng nhập</a>
+                    <a href="/Account/Register" class="text-sm px-4 py-2 bg-darkGold text-black font-medium rounded-full hover:bg-lightGold transition-all duration-300 shadow-lg shadow-darkGold/10">Đăng ký</a>
+                }
+            </div>
+        </nav>
+    </header>
+
+    <main role="main" class="pt-20">
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-black py-16 border-t border-white/5 text-gray-400 text-xs relative z-10">
+        <div class="max-w-7xl mx-auto px-6">
+            <!-- 4 Columns Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
+                <!-- Cột 1: Logo & Giới thiệu -->
+                <div class="space-y-4">
+                    <span class="font-serif text-2xl font-bold tracking-widest text-darkGold block">極 KIWAMI</span>
+                    <p class="text-gray-500 leading-relaxed text-[11px] font-light max-w-xs">
+                        KIWAMI - Trải nghiệm ẩm thực Nhật Bản đẳng cấp. Nơi hương vị gặp gỡ nghệ thuật trong không gian tối sang trọng Zen Kyoto.
+                    </p>
+                </div>
+                <!-- Cột 2: Điều hướng -->
+                <div class="space-y-4">
+                    <h4 class="text-[10px] uppercase tracking-[0.2em] font-semibold text-white">Điều Hướng</h4>
+                    <ul class="space-y-2.5 font-light text-gray-500 text-[11px]">
+                        <li><a href="#" class="hover:text-darkGold transition-colors">Giới thiệu</a></li>
+                        <li><a href="#" class="hover:text-darkGold transition-colors">Đặc biệt</a></li>
+                        <li><a href="#" class="hover:text-darkGold transition-colors">Không gian</a></li>
+                        <li><a href="#" class="hover:text-darkGold transition-colors">Menu</a></li>
+                    </ul>
+                </div>
+                <!-- Cột 3: Dịch vụ -->
+                <div class="space-y-4">
+                    <h4 class="text-[10px] uppercase tracking-[0.2em] font-semibold text-white">Dịch Vụ</h4>
+                    <ul class="space-y-2.5 font-light text-gray-500 text-[11px]">
+                        <li><a href="#" class="hover:text-darkGold transition-colors">Đặt bàn</a></li>
+                        <li><a href="#" class="hover:text-darkGold transition-colors">Sự kiện</a></li>
+                        <li><a href="#" class="hover:text-darkGold transition-colors">Catering</a></li>
+                        <li><a href="#" class="hover:text-darkGold transition-colors">Gift Card</a></li>
+                    </ul>
+                </div>
+                <!-- Cột 4: Liên hệ -->
+                <div class="space-y-4">
+                    <h4 class="text-[10px] uppercase tracking-[0.2em] font-semibold text-white">Liên Hệ</h4>
+                    <ul class="space-y-2.5 font-light text-gray-500 text-[11px]">
+                        <li class="flex items-center"><i data-lucide="map-pin" class="w-3.5 h-3.5 mr-2 text-darkGold"></i> Nhà Minh Đẹp Trai</li>
+                        <li class="flex items-center"><i data-lucide="mail" class="w-3.5 h-3.5 mr-2 text-darkGold"></i> hello@yorucafe.jp</li>
+                        <li class="flex items-center"><i data-lucide="phone" class="w-3.5 h-3.5 mr-2 text-darkGold"></i> 1900 xxxx</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Bottom Copyright & Social Icons -->
+            <div class="border-t border-white/5 pt-8 flex flex-col sm:flex-row items-center justify-between">
+                <p class="text-gray-600 text-[11px]">&copy; @DateTime.Now.Year KIWAMI. All rights reserved.</p>
+                <div class="flex space-x-3 mt-4 sm:mt-0">
+                    <a href="#" class="w-8 h-8 rounded-full border border-white/10 hover:border-darkGold/50 text-gray-400 hover:text-white flex items-center justify-center transition-colors text-[10px]">f</a>
+                    <a href="#" class="w-8 h-8 rounded-full border border-white/10 hover:border-darkGold/50 text-gray-400 hover:text-white flex items-center justify-center transition-colors text-[10px]">ig</a>
+                    <a href="#" class="w-8 h-8 rounded-full border border-white/10 hover:border-darkGold/50 text-gray-400 hover:text-white flex items-center justify-center transition-colors text-[10px]">tw</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Navbar scroll behavior
+        window.addEventListener('scroll', () => {
+            const header = document.querySelector('header');
+            if (window.scrollY > 50) {
+                header.classList.add('h-16', 'bg-black/95');
+                header.classList.remove('h-20', 'bg-glassBlack');
+            } else {
+                header.classList.add('h-20', 'bg-glassBlack');
+                header.classList.remove('h-16', 'bg-black/95');
+            }
+        });
+
+        // Initialize Loading Screen (3 motions + ambient particles)
+        function initLoadingScreen() {
+            const loading = document.getElementById('loading-screen');
+            const body = document.body;
+            
+            if (!loading) {
+                body.classList.add('loaded');
+                document.dispatchEvent(new Event('loadingComplete'));
+                return;
+            }
+            
+            // Generate particles
+            const particlesContainer = document.getElementById('loading-particles');
+            if (particlesContainer) {
+                const particleCount = 20;
+                for (let i = 0; i < particleCount; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'loading-particle';
+                    
+                    const size = Math.random() * 3 + 1.5;
+                    const left = Math.random() * 100;
+                    const duration = Math.random() * 8 + 6;
+                    const delay = Math.random() * -10; // negative delay to offset start times
+                    const opacity = Math.random() * 0.4 + 0.1;
+                    
+                    particle.style.cssText = `
+                        width: ${size}px;
+                        height: ${size}px;
+                        left: ${left}%;
+                        bottom: -20px;
+                        animation: particleFloat ${duration}s linear infinite;
+                        animation-delay: ${delay}s;
+                        opacity: ${opacity};
+                    `;
+                    particlesContainer.appendChild(particle);
+                }
+            }
+            
+            const finishLoading = () => {
+                if (loading && !loading.classList.contains('hidden')) {
+                    loading.classList.add('hidden');
+                    body.classList.add('loaded');
+                    // Dispatch custom event to trigger page entrance animations (e.g. GSAP)
+                    document.dispatchEvent(new Event('loadingComplete'));
+                }
+            };
+
+            window.addEventListener('load', () => {
+                setTimeout(finishLoading, 3200);
+            });
+            
+            // Fallback
+            setTimeout(finishLoading, 5000);
+        }
+        document.addEventListener('DOMContentLoaded', initLoadingScreen);
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,208 @@
+@model IEnumerable<QuanAnNhatBan.Models.DonHang>
+@{
+    ViewData["Title"] = "Duyệt Đặt Bàn";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIWAMI Admin - Duyệt Đặt Bàn</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
+                    colors: {
+                        darkGold: '#C5A880',
+                        lightGold: '#E5D5B8',
+                        adminBg: '#09090B',
+                        cardBg: '#18181B',
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="font-sans antialiased bg-adminBg text-gray-100 min-h-screen flex">
+
+    <!-- 1. SIDEBAR -->
+    <aside class="w-64 bg-black border-r border-white/5 flex flex-col justify-between flex-shrink-0 h-screen sticky top-0 hidden md:flex">
+        <div class="p-6">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-3 mb-10 pb-4 border-b border-white/5">
+                <span class="font-serif text-xl font-bold tracking-widest text-darkGold">極 KIWAMI ADMIN</span>
+            </div>
+
+            <!-- Menu Navigation -->
+            <nav class="space-y-1">
+                <a href="/Admin/Dashboard" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Tổng quan</span>
+                </a>
+                <a href="/Admin/DonHang" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                    <span>Đơn hàng</span>
+                </a>
+                <a href="/Admin/DatBan" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium bg-white/5 border-l-2 border-darkGold text-white rounded-r-xl transition-all">
+                    <i data-lucide="calendar" class="w-4 h-4 text-darkGold"></i>
+                    <span>Duyệt đặt bàn</span>
+                </a>
+                <a href="/Admin/MonAn" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="chef-hat" class="w-4 h-4"></i>
+                    <span>Thực đơn (Món ăn)</span>
+                </a>
+                <a href="/Admin/DanhGia" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="star" class="w-4 h-4"></i>
+                    <span>Xem đánh giá</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Khách hàng</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                    <span>Báo cáo doanh thu</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Logout -->
+        <div class="p-6 border-t border-white/5 bg-white/[0.01]">
+            <a href="/Account/Logout" class="flex items-center space-x-3 text-xs text-red-400 hover:text-red-300 transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Thoát hệ quản trị</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- 2. MAIN CONTENT -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- HEADER -->
+        <header class="h-20 bg-black/40 border-b border-white/5 backdrop-blur-md px-6 flex items-center justify-between z-10 sticky top-0">
+            <h1 class="text-lg font-bold text-white">Quản Lý Duyệt Đặt Bàn</h1>
+            
+            <div class="flex items-center space-x-4">
+                <span class="text-xs text-gray-400">Admin: <span class="text-white font-medium">@User.Identity?.Name</span></span>
+            </div>
+        </header>
+
+        <!-- CONTAINER -->
+        <main class="p-6 md:p-8 space-y-6">
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-xs text-emerald-300 flex items-center space-x-2">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                    <span>@Html.Raw(TempData["SuccessMessage"])</span>
+                </div>
+            }
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="p-4 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-300 flex items-center space-x-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                    <span>@TempData["ErrorMessage"]</span>
+                </div>
+            }
+
+            <!-- DATA TABLE -->
+            <div class="bg-cardBg border border-white/5 rounded-3xl overflow-hidden shadow-2xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead class="bg-black/40 text-[10px] text-gray-400 uppercase tracking-widest font-bold border-b border-white/5">
+                            <tr>
+                                <th class="p-5">Mã bàn đặt</th>
+                                <th class="p-5">Khách hàng</th>
+                                <th class="p-5">Số điện thoại</th>
+                                <th class="p-5">Thời gian đặt</th>
+                                <th class="p-5">Tổng tiền (VNĐ)</th>
+                                <th class="p-5">Trạng thái</th>
+                                <th class="p-5 text-center">Thao tác duyệt</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            @if (Model != null && Model.Any())
+                            {
+                                foreach (var booking in Model)
+                                {
+                                    <tr class="hover:bg-white/[0.02] transition-colors">
+                                        <td class="p-5 font-bold text-gray-400 text-xs">#@booking.MaDonHang</td>
+                                        <td class="p-5 text-white font-medium">@booking.KhachHang?.HoTen</td>
+                                        <td class="p-5 text-gray-400 text-xs">@booking.KhachHang?.SoDienThoai</td>
+                                        <td class="p-5 text-gray-300 text-xs">@booking.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td class="p-5 text-darkGold font-bold text-xs">@booking.TongTien.ToString("N0") đ</td>
+                                        <td class="p-5">
+                                            @if (booking.TrangThai == "Pending")
+                                            {
+                                                <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-semibold">Chờ duyệt</span>
+                                            }
+                                            else if (booking.TrangThai == "Preparing")
+                                            {
+                                                <span class="px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 text-[10px] font-semibold">Đã duyệt (Chuẩn bị)</span>
+                                            }
+                                            else if (booking.TrangThai == "Completed")
+                                            {
+                                                <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold">Hoàn thành</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] font-semibold">Đã hủy / Hết bàn</span>
+                                            }
+                                        </td>
+                                        <td class="p-5 text-center flex items-center justify-center space-x-2">
+                                            @if (booking.TrangThai == "Pending")
+                                            {
+                                                <!-- Form Phê Duyệt -->
+                                                <form action="/Admin/DuyetDatBan" method="post" class="inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@booking.MaDonHang" />
+                                                    <button type="submit" class="px-3 py-1.5 bg-emerald-500 text-black font-bold text-xs rounded-lg hover:bg-emerald-400 transition-colors flex items-center space-x-1">
+                                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                                        <span>Phê duyệt</span>
+                                                    </button>
+                                                </form>
+
+                                                <!-- Form Từ Chối Hết Bàn -->
+                                                <form action="/Admin/TuChoiDatBan" method="post" onsubmit="return confirm('Bạn chắc chắn muốn từ chối bàn này và gửi thông báo xin lỗi khách hàng chứ?');" class="inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@booking.MaDonHang" />
+                                                    <button type="submit" class="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/25 text-red-400 border border-red-500/20 font-bold text-xs rounded-lg transition-colors flex items-center space-x-1">
+                                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                                        <span>Từ chối (Hết bàn)</span>
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-xs text-gray-600 italic">Không có thao tác</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="7" class="p-8 text-center text-xs text-gray-500 italic">
+                                        Không có lượt đặt bàn nào trong hệ thống.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>lucide.createIcons();</script>
+</body>
+</html>

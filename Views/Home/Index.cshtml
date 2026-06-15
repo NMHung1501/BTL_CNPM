@@ -1,0 +1,909 @@
+@model IEnumerable<QuanAnNhatBan.Models.MonAn>
+@{
+    ViewData["Title"] = "Tinh Hoa Ẩm Thực Nhật Bản";
+}
+
+@if (TempData["SuccessMessage"] != null || TempData["ErrorMessage"] != null)
+{
+    <div class="fixed top-24 right-6 z-50 max-w-sm w-full p-4 rounded-2xl shadow-2xl backdrop-blur-md border @(TempData["SuccessMessage"] != null ? "bg-emerald-950/80 border-emerald-500/30 text-emerald-300 animate-pulse" : "bg-red-950/80 border-red-500/30 text-red-300") flex items-start space-x-3 transition-opacity duration-500" id="notification-toast">
+        <i data-lucide="@(TempData["SuccessMessage"] != null ? "check-circle" : "alert-triangle")" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+        <div class="flex-1 text-xs">
+            <p class="font-bold">Thông báo</p>
+            <p class="mt-1 font-light">@(TempData["SuccessMessage"] ?? TempData["ErrorMessage"])</p>
+        </div>
+        <button onclick="document.getElementById('notification-toast').remove()" class="text-white/40 hover:text-white transition-colors">
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    </div>
+    <script>
+        setTimeout(() => {
+            const toast = document.getElementById('notification-toast');
+            if (toast) {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 500);
+            }
+        }, 5000);
+    </script>
+}
+
+@functions {
+    // Helper function tự động lấy hình ảnh ẩm thực Nhật Bản chất lượng cao từ Unsplash
+    public string GetFoodImageUrl(string phanLoai, string tenMon, string? currentImg)
+    {
+        if (!string.IsNullOrEmpty(currentImg) && (currentImg.StartsWith("http://") || currentImg.StartsWith("https://")))
+        {
+            return currentImg;
+        }
+        
+        string tenMonLower = tenMon.ToLower();
+        string phanLoaiLower = phanLoai.ToLower();
+        
+        if (tenMonLower.Contains("hồi") && phanLoaiLower.Contains("sashimi"))
+            return "https://images.unsplash.com/photo-1534482421-64566f976cfa?auto=format&fit=crop&w=300&q=80"; // Salmon Sashimi
+        if (tenMonLower.Contains("hồi") && phanLoaiLower.Contains("sushi"))
+            return "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=300&q=80"; // Salmon Sushi
+        if (tenMonLower.Contains("ngừ") && phanLoaiLower.Contains("sushi"))
+            return "https://images.unsplash.com/photo-1582450871972-ab5ca641643d?auto=format&fit=crop&w=300&q=80"; // Tuna Sushi
+        if (tenMonLower.Contains("lươn") || tenMonLower.Contains("unagi"))
+            return "https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?auto=format&fit=crop&w=300&q=80"; // Unagi
+        if (phanLoaiLower.Contains("sashimi"))
+            return "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=300&q=80"; // Sashimi Mix
+        if (phanLoaiLower.Contains("maki") || tenMonLower.Contains("cuộn"))
+            return "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=300&q=80"; // Maki
+        if (tenMonLower.Contains("ramen") || tenMonLower.Contains("mì"))
+            return "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=300&q=80"; // Ramen
+        if (tenMonLower.Contains("tempura"))
+            return "https://images.unsplash.com/photo-1581546129824-77f6b2156828?auto=format&fit=crop&w=300&q=80"; // Tempura
+        if (tenMonLower.Contains("takoyaki") || tenMonLower.Contains("bạch tuộc"))
+            return "https://images.unsplash.com/photo-1596450514735-111a2fe02935?auto=format&fit=crop&w=300&q=80"; // Takoyaki
+        if (tenMonLower.Contains("súp") || tenMonLower.Contains("miso"))
+            return "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=300&q=80"; // Soup
+        if (tenMonLower.Contains("sake") || phanLoaiLower.Contains("uống"))
+            return "https://images.unsplash.com/photo-1608897013039-887f21d8c804?auto=format&fit=crop&w=300&q=80"; // Sake
+            
+        return "https://images.unsplash.com/photo-1611143669185-af224c5e3252?auto=format&fit=crop&w=300&q=80"; // Generic Japanese food
+    }
+}
+
+<!-- Canvas 3D Khổng Lồ Cho Three.js -->
+<div class="fixed top-0 left-0 w-full h-full -z-10 bg-gradient-to-b from-[#060606] via-[#0D0D0D] to-[#050505]">
+    <canvas id="webgl-canvas" class="w-full h-full block"></canvas>
+</div>
+
+<!-- Nội Dung Cuộn Landing Page -->
+<div class="relative z-10">
+
+    <!-- HERO SECTION -->
+    <section id="hero" class="h-screen flex items-center justify-center relative overflow-hidden">
+        <!-- Background Image không gian nhà hàng Nhật Bản mờ ảo phía sau -->
+        <div class="absolute inset-0 -z-20 bg-[url('https://images.unsplash.com/photo-1590846406792-0adc7f938f1d?auto=format&fit=crop&w=1600&q=80')] bg-cover bg-center opacity-35"></div>
+        <div class="absolute inset-0 -z-20 bg-gradient-to-r from-black/85 via-black/45 to-transparent"></div>
+
+        <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center px-6 relative z-10">
+            <!-- Cột bên trái: Nội dung Text & Buttons -->
+            <div class="space-y-6 text-left flex flex-col items-start opacity-0 hero-fade">
+                <!-- Huy hiệu viền gold -->
+                <div class="inline-block px-4 py-1.5 border border-darkGold/30 rounded-full text-[9px] uppercase tracking-[0.25em] text-darkGold font-semibold bg-darkGold/5">
+                    ✦ Premium Japanese Food Experience ✦
+                </div>
+                <!-- Tiêu đề chính -->
+                <h1 class="font-serif text-5xl md:text-7xl font-bold tracking-wide leading-tight text-white">
+                    The Art of <br/>
+                    <span class="text-darkGold text-glow">Night Dining</span>
+                </h1>
+                <!-- Chữ phụ tiếng Nhật -->
+                <p class="text-xs tracking-[0.3em] uppercase text-gray-500 font-medium">夜の料理アート</p>
+                <!-- Mô tả -->
+                <p class="max-w-md text-gray-400 font-light text-xs md:text-sm tracking-widest leading-relaxed">
+                    Khám phá không gian ẩm thực Nhật Bản sang trọng, nơi từng món ăn được chế tác tỉ mỉ như một tác phẩm nghệ thuật dưới ánh đèn ấm áp.
+                </p>
+                <!-- Nút thao tác -->
+                <div class="flex space-x-4 pt-4">
+                    <a href="/Order" class="px-7 py-3.5 bg-darkGold text-black font-semibold text-[10px] uppercase tracking-widest rounded-full hover:bg-lightGold hover:shadow-lg hover:shadow-darkGold/15 transition-all duration-300">
+                        Khám Phá Menu
+                    </a>
+                    <a href="#booking-section" class="px-7 py-3.5 border border-darkGold text-darkGold font-semibold text-[10px] uppercase tracking-widest rounded-full hover:bg-darkGold hover:text-black transition-all duration-300">
+                        Đặt Bàn Ngay
+                    </a>
+                </div>
+            </div>
+
+            <!-- Cột bên phải: Hộp ảnh nổi (Floating Image Card) -->
+            <div class="hidden lg:flex justify-end opacity-0 hero-fade">
+                <div class="w-80 h-96 rounded-3xl overflow-hidden border border-white/10 shadow-2xl relative group bg-black/40">
+                    <img src="https://images.unsplash.com/photo-1611143669185-af224c5e3252?auto=format&fit=crop&w=600&q=80" 
+                         alt="Kiwami Culinary Craft" 
+                         class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <!-- Lớp phủ gradient mờ góc dưới ảnh -->
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scroll indicator -->
+        <div class="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center space-y-2 text-gray-500">
+            <span class="text-[10px] tracking-[0.2em] uppercase font-light">SCROLL</span>
+            <div class="w-[1px] h-12 bg-white/20 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1/2 bg-darkGold animate-bounce"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 2: GIỚI THIỆU (ABOUT) -->
+    <section id="about" class="min-h-screen flex items-center py-24 px-6 relative">
+        <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div class="glass-card bg-black/40 border border-white/10 backdrop-blur-md p-8 md:p-12 rounded-3xl opacity-0 about-fade">
+                <span class="text-xs uppercase tracking-widest text-darkGold font-medium">Câu Chuyện Của Chúng Tôi</span>
+                <h2 class="font-serif text-3xl md:text-5xl font-bold mt-4 mb-6">Trọng Trí Tuệ, <br/>Tôn Trọng Nguyên Bản</h2>
+                <p class="text-gray-300 font-light text-sm md:text-base leading-relaxed mb-6">
+                    Mỗi món ăn tại KIWAMI không chỉ đơn thuần là thực phẩm, mà là một tác phẩm hội họa giao thoa giữa hương vị thanh khiết và triết lý Wabi-Sabi tinh tế.
+                </p>
+                <p class="text-gray-400 font-light text-sm leading-relaxed">
+                    Bếp trưởng Lê Hoàng Cường cùng đội ngũ bếp phụ với kinh nghiệm hơn 20 năm tại Kyoto luôn cẩn trọng chọn lựa từng nguyên liệu tươi ngon nhất từ chợ cá Toyosu chuyển về trong ngày.
+                </p>
+            </div>
+            <!-- Ảnh không gian nhà hàng bên phải -->
+            <div class="hidden lg:flex flex-col gap-4 opacity-0 about-fade">
+                <div class="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl group h-56">
+                    <img src="https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=800&q=80" 
+                         alt="Không gian quầy bar nhà hàng KIWAMI" 
+                         class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                    <div class="absolute bottom-4 left-4">
+                        <span class="text-[9px] uppercase tracking-[0.2em] text-darkGold font-semibold bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-full border border-darkGold/20">Quầy Omakase</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="relative rounded-2xl overflow-hidden border border-white/10 shadow-lg group h-40">
+                        <img src="https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=400&q=80" 
+                             alt="Bếp trưởng KIWAMI đang chế biến" 
+                             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+                        <div class="absolute bottom-3 left-3">
+                            <span class="text-[8px] uppercase tracking-[0.15em] text-lightGold font-medium">Bếp Trưởng</span>
+                        </div>
+                    </div>
+                    <div class="relative rounded-2xl overflow-hidden border border-white/10 shadow-lg group h-40">
+                        <img src="https://images.unsplash.com/photo-1579027989536-b7b1f875659b?auto=format&fit=crop&w=400&q=80" 
+                             alt="Nguyên liệu tươi sống tại KIWAMI" 
+                             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+                        <div class="absolute bottom-3 left-3">
+                            <span class="text-[8px] uppercase tracking-[0.15em] text-lightGold font-medium">Nguyên Liệu</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 3: KHÔNG GIAN (SPACE) -->
+    <section id="space" class="min-h-screen flex items-center py-24 px-6 relative">
+        <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <!-- Ảnh không gian Zen bên trái -->
+            <div class="hidden lg:flex flex-col gap-4 opacity-0 space-fade">
+                <div class="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl group h-64">
+                    <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80" 
+                         alt="Không gian Zen sang trọng tại KIWAMI" 
+                         class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                    <div class="absolute bottom-4 left-4 flex items-center space-x-2">
+                        <span class="text-[9px] uppercase tracking-[0.2em] text-darkGold font-semibold bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-full border border-darkGold/20">Không Gian Chính</span>
+                    </div>
+                </div>
+                <div class="relative rounded-2xl overflow-hidden border border-white/10 shadow-lg group h-44">
+                    <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80" 
+                         alt="Phòng VIP Zen tại KIWAMI" 
+                         class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                    <div class="absolute bottom-4 left-4">
+                        <span class="text-[9px] uppercase tracking-[0.2em] text-darkGold font-semibold bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-full border border-darkGold/20">Phòng VIP Zen</span>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-card bg-black/40 border border-white/10 backdrop-blur-md p-8 md:p-12 rounded-3xl opacity-0 space-fade">
+                <span class="text-xs uppercase tracking-widest text-darkGold font-medium">Kiến Trúc Zen Nhật Bản</span>
+                <h2 class="font-serif text-3xl md:text-5xl font-bold mt-4 mb-6">Ambience Cinematic Sang Trọng</h2>
+                <p class="text-gray-300 font-light text-sm md:text-base leading-relaxed mb-6">
+                    Sự tĩnh lặng của màn đêm Kyoto, đan xen cùng ánh nến vàng ấm tỏa ra từ đèn lồng giấy bồi thủ công, tạo nên một không gian ẩm thực riêng tư, ấm cúng và đầy quyến rũ.
+                </p>
+                <div class="grid grid-cols-2 gap-4 text-center">
+                    <div class="p-4 border border-white/5 rounded-2xl bg-white/5">
+                        <span class="block text-2xl font-bold font-serif text-darkGold">30+</span>
+                        <span class="text-[10px] text-gray-400 uppercase tracking-widest">Bàn Phục Vụ</span>
+                    </div>
+                    <div class="p-4 border border-white/5 rounded-2xl bg-white/5">
+                        <span class="block text-2xl font-bold font-serif text-darkGold">03</span>
+                        <span class="text-[10px] text-gray-400 uppercase tracking-widest">Phòng VIP Zen</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 4: MENU NỔI BẬT -->
+    <section id="menu" class="py-24 px-6 bg-black/30 backdrop-blur-sm border-t border-white/5">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <span class="text-xs uppercase tracking-[0.3em] text-darkGold font-semibold">Gợi ý từ bếp trưởng</span>
+                <h2 class="font-serif text-4xl md:text-6xl font-bold mt-3 text-glow">Thực Đơn Tinh Hoa</h2>
+            </div>
+
+            <!-- Grid danh sách món ăn từ DB -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                @foreach (var item in Model)
+                {
+                    <div class="group relative rounded-2xl overflow-hidden bg-gradient-to-b from-white/10 to-white/5 border border-white/10 hover:border-darkGold/50 transition-all duration-500 flex flex-col justify-between">
+                        <!-- Image Container -->
+                        <div class="h-48 overflow-hidden relative bg-black/40">
+                            <img src="@GetFoodImageUrl(item.PhanLoai, item.TenMon, item.HinhAnh)" 
+                                 alt="@item.TenMon" 
+                                 class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                            <span class="absolute top-4 right-4 bg-black/80 backdrop-blur-md px-3 py-1 rounded-full text-[10px] text-darkGold border border-darkGold/30 font-medium">@item.PhanLoai</span>
+                        </div>
+
+                        <!-- Content Info -->
+                        <div class="p-6 flex-1 flex flex-col justify-between">
+                            <div>
+                                <h3 class="font-serif text-lg font-bold group-hover:text-darkGold transition-colors mb-2">@item.TenMon</h3>
+                                <p class="text-xs text-gray-400 font-light line-clamp-2 leading-relaxed mb-4">@item.MoTa</p>
+                            </div>
+                            <div class="flex items-center justify-between mt-4 border-t border-white/5 pt-4">
+                                <span class="text-sm font-bold text-darkGold">@item.Gia.ToString("N0") VNĐ</span>
+                                <a href="/Order" class="text-xs flex items-center text-white group-hover:text-darkGold font-semibold tracking-wider uppercase transition-colors">
+                                    Đặt Ngay <i data-lucide="chevron-right" class="w-4 h-4 ml-1"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Nút liên kết toàn bộ menu -->
+            <div class="text-center mt-16">
+                <a href="/Order" class="inline-flex items-center px-10 py-5 bg-transparent border border-darkGold text-darkGold hover:bg-darkGold hover:text-black font-semibold text-xs tracking-widest uppercase rounded-full transition-all duration-300">
+                    Xem Toàn Bộ Thực Đơn <i data-lucide="arrow-right" class="w-4 h-4 ml-2"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 4.5: ĐÁNH GIÁ & TRẢI NGHIỆM (REVIEWS) -->
+    <section id="reviews-section" class="py-24 px-6 bg-[#060606] border-t border-white/5 relative z-10">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <!-- Cột trái: Đánh giá gần đây (Grid) -->
+            <div class="space-y-8">
+                <span class="text-xs uppercase tracking-[0.4em] text-darkGold font-semibold">評価</span>
+                <h2 class="font-serif text-4xl md:text-5xl font-bold tracking-wide leading-tight">
+                    Khách Hàng <br/><span class="text-darkGold">Đánh Giá Về Quán</span>
+                </h2>
+                <p class="text-gray-400 font-light text-xs md:text-sm tracking-widest leading-relaxed max-w-md">
+                    Xem những chia sẻ và cảm nhận chân thực từ những vị khách quý đã ghé thăm và thưởng thức ẩm thực Omakase Zen tại KIWAMI.
+                </p>
+
+                <!-- Grid đánh giá gần đây -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4" id="reviews-grid">
+                    @{
+                        var reviews = ViewBag.AllReviews as List<QuanAnNhatBan.Models.DanhGia>;
+                    }
+                    @if (reviews != null && reviews.Any())
+                    {
+                        for (int index = 0; index < reviews.Count; index++)
+                        {
+                            var review = reviews[index];
+                            var extraClass = index >= 6 ? "review-extra hidden" : "";
+                            
+                            <div class="bg-white/5 border border-white/5 rounded-2xl p-5 hover:border-darkGold/20 transition-all @extraClass">
+                                <div class="flex justify-between items-start mb-3">
+                                    <div>
+                                        <span class="block text-xs font-semibold text-white">@review.KhachHang?.HoTen</span>
+                                        <span class="block text-[9px] text-gray-500">Món: <span class="text-darkGold font-medium">@review.MonAn?.TenMon</span></span>
+                                    </div>
+                                    <!-- Stars -->
+                                    <div class="flex items-center space-x-0.5 text-darkGold">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            <i data-lucide="star" class="w-3.5 h-3.5 @(i <= review.DiemSo ? "fill-current" : "text-gray-700")"></i>
+                                        }
+                                    </div>
+                                </div>
+                                <p class="text-xs text-gray-400 font-light italic leading-relaxed">
+                                    "@review.BinhLuan"
+                                </p>
+                                <span class="block text-[9px] text-gray-600 text-right mt-3">@review.NgayDanhGia.ToString("dd/MM/yyyy")</span>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="sm:col-span-2 py-8 text-center text-xs text-gray-500 flex flex-col items-center justify-center space-y-2 border border-dashed border-white/10 rounded-2xl">
+                            <i data-lucide="star" class="w-8 h-8 text-gray-700"></i>
+                            <span>Hiện tại chưa có đánh giá nào. <br/>Hãy là người đầu tiên chia sẻ cảm nhận!</span>
+                        </div>
+                    }
+                </div>
+
+                @if (ViewBag.AllReviews != null && (ViewBag.AllReviews as List<QuanAnNhatBan.Models.DanhGia>).Count > 6)
+                {
+                    <div class="pt-4 text-center" id="show-all-reviews-btn-container">
+                        <button onclick="showAllReviews()" class="px-6 py-2.5 bg-transparent border border-darkGold/40 hover:border-darkGold text-darkGold font-semibold text-xs tracking-wider uppercase rounded-full transition-all duration-300 inline-flex items-center space-x-2">
+                            <span>Xem tất cả đánh giá</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                }
+            </div>
+
+            <!-- Cột phải: Form gửi đánh giá mới -->
+            <div class="bg-black/40 border border-white/10 p-8 md:p-10 rounded-3xl backdrop-blur-md shadow-2xl space-y-6">
+                <h3 class="font-serif text-xl font-bold tracking-wide text-white border-b border-white/5 pb-3">Gửi Đánh Giá Của Bạn</h3>
+                
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form action="/Home/SubmitReview" method="post" class="space-y-5">
+                        @Html.AntiForgeryToken()
+                        
+                        <!-- Dropdown Chọn món ăn -->
+                        <div class="space-y-2">
+                            <label for="review-dish" class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Chọn Món Ăn</label>
+                            <select id="review-dish" name="MaMonAn" required 
+                                    class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-darkGold">
+                                <option value="" disabled selected class="bg-black text-gray-500">-- Chọn món bạn muốn đánh giá --</option>
+                                @{
+                                    var dishes = ViewBag.AllDishes as List<QuanAnNhatBan.Models.MonAn>;
+                                }
+                                @if (dishes != null)
+                                {
+                                    foreach (var dish in dishes)
+                                    {
+                                        <option value="@dish.MaMonAn" class="bg-black">@dish.TenMon (@dish.PhanLoai)</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Chọn Số sao -->
+                        <div class="space-y-2">
+                            <label class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold block">Điểm Số (Số Sao)</label>
+                            <div class="flex items-center space-x-2 pt-1" id="review-stars-container">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <button type="button" onclick="setHomeRating(@i)" class="home-star-btn text-darkGold transition-transform hover:scale-110" data-value="@i">
+                                        <i data-lucide="star" class="w-7 h-7 fill-current"></i>
+                                    </button>
+                                }
+                            </div>
+                            <input type="hidden" name="DiemSo" id="home-rating-input" value="5" />
+                        </div>
+
+                        <!-- Nội dung bình luận -->
+                        <div class="space-y-2">
+                            <label for="review-comment" class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Bình luận của bạn</label>
+                            <textarea id="review-comment" name="BinhLuan" rows="3" required maxlength="500"
+                                      class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-darkGold" 
+                                      placeholder="Hãy cho chúng tôi biết hương vị món ăn như thế nào..."></textarea>
+                        </div>
+
+                        <!-- Button gửi -->
+                        <button type="submit" class="w-full py-4 bg-darkGold text-black text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-lightGold hover:shadow-lg hover:shadow-darkGold/15 transition-all duration-300">
+                            Gửi Đánh Giá Ngay
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <!-- Trạng thái chưa đăng nhập -->
+                    <div class="py-12 text-center space-y-4">
+                        <div class="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-gray-500 mx-auto">
+                            <i data-lucide="lock" class="w-6 h-6"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <span class="block text-sm font-semibold text-white">Yêu cầu đăng nhập</span>
+                            <span class="block text-xs text-gray-500 max-w-xs mx-auto">Vui lòng đăng nhập tài khoản của bạn để gửi phản hồi và đánh giá về các món ăn.</span>
+                        </div>
+                        <div class="pt-4">
+                            <a href="/Account/Login?returnUrl=@(System.Net.WebUtility.UrlEncode("/"))" 
+                               class="inline-block px-8 py-3 bg-darkGold text-black text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-lightGold transition-all">
+                                Đăng Nhập Ngay
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 5: ĐẶT BÀN NGAY -->
+    <section id="booking-section" class="py-24 px-6 bg-[#080808] border-t border-white/5 relative z-10">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            
+            <!-- Cột bên trái: Thông tin -->
+            <div class="space-y-8">
+                <span class="text-xs uppercase tracking-[0.4em] text-darkGold font-semibold">予約</span>
+                <h2 class="font-serif text-4xl md:text-6xl font-bold tracking-wide leading-tight">
+                    Đặt Bàn <span class="text-darkGold">Ngay</span>
+                </h2>
+                <p class="text-gray-400 font-light text-sm md:text-base leading-relaxed max-w-md">
+                    Đảm bảo chỗ ngồi yêu thích của bạn tại KIWAMI. Hãy liên hệ với chúng tôi để có trải nghiệm tốt nhất.
+                </p>
+                
+                <div class="space-y-6 pt-4">
+                    <!-- Địa chỉ -->
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-darkGold">
+                            <i data-lucide="map-pin" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-gray-500 uppercase tracking-wider font-semibold">Địa chỉ</span>
+                            <span class="text-sm font-medium text-gray-200">Nhà Minh Đẹp Trai</span>
+                        </div>
+                    </div>
+                    <!-- Giờ mở cửa -->
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-darkGold">
+                            <i data-lucide="clock" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-gray-500 uppercase tracking-wider font-semibold">Giờ mở cửa</span>
+                            <span class="text-sm font-medium text-gray-200">17:00 - 02:00 hàng ngày</span>
+                        </div>
+                    </div>
+                    <!-- Hotline -->
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-darkGold">
+                            <i data-lucide="phone" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-gray-500 uppercase tracking-wider font-semibold">Hotline</span>
+                            <span class="text-sm font-medium text-gray-200">1900 xxxx</span>
+                        </div>
+                    </div>
+                    <!-- Email -->
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-darkGold">
+                            <i data-lucide="mail" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-gray-500 uppercase tracking-wider font-semibold">Email</span>
+                            <span class="text-sm font-medium text-gray-200">hello@yorucafe.jp</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cột bên phải: Form đặt bàn -->
+            <div class="bg-black/40 border border-white/10 p-8 md:p-10 rounded-3xl backdrop-blur-md shadow-2xl space-y-6">
+                <form action="#" method="post" onsubmit="alert('Đã ghi nhận thông tin đặt bàn của bạn!'); return false;" class="space-y-5">
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <!-- Họ tên -->
+                        <div class="space-y-2">
+                            <label class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Họ & Tên</label>
+                            <input type="text" required class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-darkGold" placeholder="Nguyễn Văn A" />
+                        </div>
+                        <!-- Số điện thoại -->
+                        <div class="space-y-2">
+                            <label class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Số Điện Thoại</label>
+                            <input type="tel" required class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-darkGold" placeholder="0901 234 567" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <!-- Ngày -->
+                        <div class="space-y-2">
+                            <label class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Ngày</label>
+                            <input type="date" required class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-darkGold" />
+                        </div>
+                        <!-- Giờ -->
+                        <div class="space-y-2">
+                            <label class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Giờ</label>
+                            <input type="time" required class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-darkGold" value="19:00" />
+                        </div>
+                    </div>
+
+                    <!-- Số khách -->
+                    <div class="space-y-2">
+                        <label class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Số Khách</label>
+                        <select class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-darkGold">
+                            <option value="1" class="bg-black">1 người</option>
+                            <option value="2" selected class="bg-black">2 người</option>
+                            <option value="3" class="bg-black">3 người</option>
+                            <option value="4" class="bg-black">4 người</option>
+                            <option value="5" class="bg-black">5+ người</option>
+                        </select>
+                    </div>
+
+                    <!-- Ghi chú -->
+                    <div class="space-y-2">
+                        <label class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Ghi Chú</label>
+                        <textarea rows="3" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-darkGold" placeholder="Yêu cầu đặc biệt..."></textarea>
+                    </div>
+
+                    <!-- Button -->
+                    <button type="submit" class="w-full py-4 bg-darkGold text-black text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-lightGold hover:shadow-lg hover:shadow-darkGold/15 transition-all duration-300">
+                        Xác Nhận Đặt Bàn
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </section>
+
+</div>
+
+@section Scripts {
+    <script>
+        // =========================================================================
+        // 1. ANIMATION TEXT GSAP (Cinematic Fade In)
+        // =========================================================================
+        document.addEventListener("DOMContentLoaded", () => {
+            gsap.registerPlugin(ScrollTrigger);
+
+            // Hero animations
+            const triggerHero = () => {
+                gsap.to(".hero-fade", {
+                    opacity: 1,
+                    y: 0,
+                    duration: 1.2,
+                    stagger: 0.2,
+                    ease: "power3.out"
+                });
+            };
+
+            if (document.body.classList.contains('loaded')) {
+                triggerHero();
+            } else {
+                document.addEventListener('loadingComplete', triggerHero);
+            }
+
+            // About animations
+            gsap.to(".about-fade", {
+                scrollTrigger: {
+                    trigger: "#about",
+                    start: "top 60%",
+                    end: "bottom top",
+                    toggleActions: "play none none none"
+                },
+                opacity: 1,
+                y: 0,
+                duration: 1.2,
+                ease: "power3.out"
+            });
+
+            // Space animations
+            gsap.to(".space-fade", {
+                scrollTrigger: {
+                    trigger: "#space",
+                    start: "top 60%",
+                    end: "bottom top",
+                    toggleActions: "play none none none"
+                },
+                opacity: 1,
+                y: 0,
+                duration: 1.2,
+                ease: "power3.out"
+            });
+        });
+
+        // =========================================================================
+        // 2. PHẦN ĐỒ HỌA THREE.JS VÀ TƯƠNG TÁC SCROLL (GSAP SCROLLTRIGGER)
+        // =========================================================================
+        const canvas = document.getElementById('webgl-canvas');
+        
+        // Scene, Camera, Renderer
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x060606, 0.035); // Tạo sương mù cinematic bao phủ
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 3, 10);
+
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        // Group chứa toàn bộ mô hình bàn tiệc món ăn 3D để dễ thao tác xoay chuyển
+        const foodTableGroup = new THREE.Group();
+        scene.add(foodTableGroup);
+
+        // 2.1. Thiết kế Bàn tiệc & Đĩa đá Nhật Bản
+        const tableGeo = new THREE.CylinderGeometry(4, 4.1, 0.3, 32);
+        const tableMat = new THREE.MeshStandardMaterial({ 
+            color: 0x111111, 
+            roughness: 0.9, 
+            metalness: 0.1 
+        });
+        const table = new THREE.Mesh(tableGeo, tableMat);
+        table.position.y = -1.2;
+        table.receiveShadow = true;
+        foodTableGroup.add(table);
+
+        const plateGeo = new THREE.BoxGeometry(2.4, 0.08, 1.6);
+        const plateMat = new THREE.MeshStandardMaterial({ 
+            color: 0x222222, 
+            roughness: 0.85, 
+            metalness: 0.3 
+        });
+        const plate = new THREE.Mesh(plateGeo, plateMat);
+        plate.position.y = -1.0;
+        plate.castShadow = true;
+        plate.receiveShadow = true;
+        foodTableGroup.add(plate);
+
+        // 2.2. Tạo hình đĩa Cơm Cuộn Sushi Cá Hồi (Mesh cơ bản)
+        const sushiGroup = new THREE.Group();
+        sushiGroup.position.set(0, -0.92, 0);
+        foodTableGroup.add(sushiGroup);
+
+        // Cuộn cơm sushi (Cylinder màu trắng nhám)
+        const riceGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.3, 24);
+        const riceMat = new THREE.MeshStandardMaterial({ 
+            color: 0xefefef, 
+            roughness: 0.95 
+        });
+        const rice = new THREE.Mesh(riceGeo, riceMat);
+        sushiGroup.add(rice);
+
+        // Lá rong biển Norri bọc xung quanh (Cylinder lớn hơn 1 tí, rỗng ruột)
+        const noriGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 24, 1, true);
+        const noriMat = new THREE.MeshStandardMaterial({ 
+            color: 0x050c05, 
+            roughness: 0.9 
+        });
+        const nori = new THREE.Mesh(noriGeo, noriMat);
+        sushiGroup.add(nori);
+
+        // Lát cá hồi tươi nằm phía trên (Box màu cam hồng + sọc trắng tạo vân cá hồi)
+        const fishGeo = new THREE.BoxGeometry(0.6, 0.08, 0.45);
+        const fishMat = new THREE.MeshStandardMaterial({ 
+            color: 0xff6a4d, 
+            roughness: 0.3, 
+            metalness: 0.1 
+        });
+        const salmonTopping = new THREE.Mesh(fishGeo, fishMat);
+        salmonTopping.position.set(0, 0.18, 0);
+        salmonTopping.castShadow = true;
+        sushiGroup.add(salmonTopping);
+
+        // 2.3. Dựng Phông Nền Núi Phú Sĩ Mờ Ảo Phía Sau
+        const fujiGroup = new THREE.Group();
+        fujiGroup.position.set(0, -5, -25);
+        scene.add(fujiGroup);
+
+        // Thân núi hình nón (Cone)
+        const mountainGeo = new THREE.ConeGeometry(15, 12, 4);
+        const mountainMat = new THREE.MeshBasicMaterial({ 
+            color: 0x0c121a, 
+            fog: true 
+        });
+        const mountain = new THREE.Mesh(mountainGeo, mountainMat);
+        mountain.rotation.y = Math.PI / 4;
+        fujiGroup.add(mountain);
+
+        // Đỉnh núi phủ tuyết (Cone nhỏ phía trên)
+        const snowGeo = new THREE.ConeGeometry(5, 4, 4);
+        const snowMat = new THREE.MeshBasicMaterial({ 
+            color: 0x1f2e3d, 
+            fog: true 
+        });
+        const snow = new THREE.Mesh(snowGeo, snowMat);
+        snow.position.y = 4;
+        snow.rotation.y = Math.PI / 4;
+        fujiGroup.add(snow);
+
+        // 2.4. Thiết lập Ánh Sáng Cinematic (Ánh sáng vàng ấm nhà hàng Nhật)
+        const ambientLight = new THREE.AmbientLight(0x0a0a0c, 1.5);
+        scene.add(ambientLight);
+
+        // Điểm sáng vàng ấm giả lập ánh nến / đèn lồng chiếu từ trên xuống đĩa ăn
+        const warmLight = new THREE.PointLight(0xffb74d, 6, 20);
+        warmLight.position.set(2, 4, 3);
+        warmLight.castShadow = true;
+        warmLight.shadow.mapSize.width = 1024;
+        warmLight.shadow.mapSize.height = 1024;
+        scene.add(warmLight);
+
+        // Ánh sáng phụ màu xanh lam tối dịu nhẹ phía sau tạo độ tương phản màu sắc
+        const fillLight = new THREE.DirectionalLight(0x3f51b5, 1.2);
+        fillLight.position.set(-6, 2, -10);
+        scene.add(fillLight);
+
+        // 2.5. HỆ THỐNG HẠT PARTICLE KHÓI STEAM BỐC LÊN TỪ MÓN ĂN
+        const steamCount = 40;
+        const steamGeo = new THREE.BufferGeometry();
+        const steamPositions = new Float32Array(steamCount * 3);
+        const steamSpeeds = [];
+
+        for(let i=0; i<steamCount; i++) {
+            // Khởi tạo vị trí hạt khói tại khu vực đĩa ăn
+            steamPositions[i*3] = (Math.random() - 0.5) * 0.4;
+            steamPositions[i*3+1] = -0.7 + Math.random() * 2;
+            steamPositions[i*3+2] = (Math.random() - 0.5) * 0.4;
+            steamSpeeds.push({
+                x: (Math.random() - 0.5) * 0.005,
+                y: 0.005 + Math.random() * 0.008,
+                z: (Math.random() - 0.5) * 0.005
+            });
+        }
+
+        steamGeo.setAttribute('position', new THREE.BufferAttribute(steamPositions, 3));
+
+        // Chất liệu cho khói steam (mờ nhạt, trong suốt)
+        const steamMat = new THREE.PointsMaterial({
+            color: 0xffe0b2,
+            size: 0.12,
+            transparent: true,
+            opacity: 0.2,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+
+        const steamParticles = new THREE.Points(steamGeo, steamMat);
+        scene.add(steamParticles);
+
+        // 2.6. HỆ THỐNG BỤI KHÍ LƠ LỬNG TRONG KHÔNG GIAN (DUST PARTICLES)
+        const dustCount = 200;
+        const dustGeo = new THREE.BufferGeometry();
+        const dustPositions = new Float32Array(dustCount * 3);
+
+        for(let i=0; i<dustCount; i++) {
+            dustPositions[i*3] = (Math.random() - 0.5) * 30;
+            dustPositions[i*3+1] = (Math.random() - 0.5) * 15;
+            dustPositions[i*3+2] = (Math.random() - 0.5) * 30;
+        }
+
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+        const dustMat = new THREE.PointsMaterial({
+            color: 0xffb74d,
+            size: 0.04,
+            transparent: true,
+            opacity: 0.35,
+            depthWrite: false
+        });
+
+        const dustParticles = new THREE.Points(dustGeo, dustMat);
+        scene.add(dustParticles);
+
+        // =========================================================================
+        // 3. DI CHUYỂN CAMERA / VẬT THỂ 3D THEO VỊ TRÍ SCROLL CHUỘT
+        // =========================================================================
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Liên kết chuyển động cuộn trang với Three.js Group
+        // 1. Ở Hero: Đĩa ăn nằm ở trung tâm
+        // 2. Cuộn tới About: Đĩa ăn trượt sang bên phải, xoay góc để nhường không gian cho text
+        // 3. Cuộn tới Space: Đĩa ăn trượt sang bên trái
+        // 4. Cuộn tới Menu: Đĩa ăn chìm sâu xuống dưới và biến mất
+        
+        const scrollTimeline = gsap.timeline({
+            scrollTrigger: {
+                trigger: "body",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 1 // Cực kỳ mượt mà
+            }
+        });
+
+        scrollTimeline
+            // Từ Hero -> About
+            .to(foodTableGroup.position, { x: 2.2, y: -0.2, z: 1, duration: 1 })
+            .to(foodTableGroup.rotation, { y: Math.PI / 1.5, x: 0.2, duration: 1 }, "<")
+            
+            // Từ About -> Space
+            .to(foodTableGroup.position, { x: -2.2, y: -0.4, z: 2, duration: 1 })
+            .to(foodTableGroup.rotation, { y: -Math.PI / 1.2, x: 0.4, duration: 1 }, "<")
+            
+            // Từ Space -> Menu (Chìm dần)
+            .to(foodTableGroup.position, { y: -6, z: -5, duration: 1 })
+            .to(foodTableGroup.rotation, { x: 1, duration: 1 }, "<");
+
+        // Di chuyển núi Phú Sĩ nhẹ nhàng tạo chiều sâu Parallax
+        gsap.to(fujiGroup.position, {
+            scrollTrigger: {
+                trigger: "body",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 0.5
+            },
+            y: -2.5,
+            z: -15,
+            ease: "none"
+        });
+
+        // =========================================================================
+        // 4. VÒNG LẶP RENDER (ANIMATION LOOP)
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        const tick = () => {
+            const elapsedTime = clock.getElapsedTime();
+
+            // Xoay nhẹ đĩa ăn liên tục để tạo sức sống tự nhiên
+            if (foodTableGroup.position.y > -5) {
+                sushiGroup.rotation.y += 0.005;
+            }
+
+            // Animate khói steam bốc lên
+            const positions = steamGeo.attributes.position.array;
+            for(let i=0; i<steamCount; i++) {
+                // Tăng tọa độ Y (bay lên)
+                positions[i*3+1] += steamSpeeds[i].y;
+                
+                // Dao động nhẹ trục X và Z
+                positions[i*3] += Math.sin(elapsedTime + i) * 0.002;
+                positions[i*3+2] += Math.cos(elapsedTime + i) * 0.002;
+
+                // Nếu hạt khói bay quá cao, hồi sinh lại tại bề mặt đĩa ăn
+                if (positions[i*3+1] > 1.8) {
+                    positions[i*3] = (Math.random() - 0.5) * 0.4;
+                    positions[i*3+1] = -0.9;
+                    positions[i*3+2] = (Math.random() - 0.5) * 0.4;
+                }
+            }
+            steamGeo.attributes.position.needsUpdate = true;
+
+            // Animate bụi khí lửng lơ trong không gian
+            const dustPos = dustGeo.attributes.position.array;
+            for(let i=0; i<dustCount; i++) {
+                dustPos[i*3+1] -= 0.002; // Rơi nhẹ nhàng
+                dustPos[i*3] += Math.sin(elapsedTime * 0.1 + i) * 0.001;
+
+                if (dustPos[i*3+1] < -7) {
+                    dustPos[i*3+1] = 7;
+                }
+            }
+            dustGeo.attributes.position.needsUpdate = true;
+
+            // Render
+            renderer.render(scene, camera);
+
+            // Gọi lại ở khung hình tiếp theo
+            window.requestAnimationFrame(tick);
+        };
+
+        tick();
+
+        // Xử lý Thay đổi Kích thước Màn hình (Resize)
+        window.addEventListener('resize', () => {
+            // Cập nhật camera
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+
+            // Cập nhật renderer
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        });
+
+        // Xử lý chọn sao tại form Đánh giá trang chủ
+        function setHomeRating(rating) {
+            const input = document.getElementById("home-rating-input");
+            if (!input) return;
+            input.value = rating;
+            
+            const buttons = document.querySelectorAll(".home-star-btn");
+            buttons.forEach(btn => {
+                const val = parseInt(btn.getAttribute("data-value"));
+                if (val <= rating) {
+                    btn.classList.add("text-darkGold");
+                    btn.classList.remove("text-gray-700");
+                } else {
+                    btn.classList.remove("text-darkGold");
+                    btn.classList.add("text-gray-700");
+                }
+            });
+        }
+        window.setHomeRating = setHomeRating;
+
+        // Xử lý nút xem thêm đánh giá
+        function showAllReviews() {
+            const extraReviews = document.querySelectorAll(".review-extra");
+            extraReviews.forEach(r => r.classList.remove("hidden"));
+            const btnContainer = document.getElementById("show-all-reviews-btn-container");
+            if (btnContainer) {
+                btnContainer.classList.add("hidden");
+            }
+        }
+        window.showAllReviews = showAllReviews;
+    </script>
+}

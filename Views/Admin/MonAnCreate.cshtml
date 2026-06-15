@@ -1,0 +1,113 @@
+@model QuanAnNhatBan.Models.MonAn
+@{
+    ViewData["Title"] = "Thêm Món Ăn Mới";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIWAMI Admin - Thêm Món Ăn</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
+                    colors: {
+                        darkGold: '#C5A880',
+                        adminBg: '#09090B',
+                        cardBg: '#18181B',
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="font-sans antialiased bg-adminBg text-gray-100 min-h-screen flex items-center justify-center p-6">
+
+    <div class="w-full max-w-xl bg-cardBg border border-white/5 p-8 md:p-10 rounded-3xl shadow-2xl space-y-6">
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b border-white/5 pb-4">
+            <h1 class="text-xl font-bold text-white">Thêm Món Mới</h1>
+            <a href="/Admin/MonAn" class="text-xs text-gray-400 hover:text-white flex items-center">
+                <i data-lucide="arrow-left" class="w-4 h-4 mr-1"></i> Quay lại
+            </a>
+        </div>
+
+        <form action="/Admin/MonAnCreate" method="post" class="space-y-5">
+            @Html.AntiForgeryToken()
+
+            <!-- Tên món ăn -->
+            <div class="space-y-2">
+                <label for="TenMon" class="text-xs text-gray-400 font-medium tracking-wider uppercase">Tên Món Ăn</label>
+                <input type="text" id="TenMon" name="TenMon" required 
+                       class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold" 
+                       placeholder="Ví dụ: Cá Hồi Sashimi" />
+            </div>
+
+            <!-- Phân loại -->
+            <div class="space-y-2">
+                <label for="PhanLoai" class="text-xs text-gray-400 font-medium tracking-wider uppercase">Phân Loại</label>
+                <select id="PhanLoai" name="PhanLoai" required 
+                        class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold">
+                    <option value="Sushi" class="bg-cardBg">Sushi</option>
+                    <option value="Sashimi" class="bg-cardBg">Sashimi</option>
+                    <option value="Maki (Cuộn)" class="bg-cardBg">Maki (Cuộn)</option>
+                    <option value="Mì" class="bg-cardBg">Mì</option>
+                    <option value="Món Chiên" class="bg-cardBg">Món Chiên</option>
+                    <option value="Ăn Vặt" class="bg-cardBg">Ăn Vặt</option>
+                    <option value="Súp" class="bg-cardBg">Súp</option>
+                    <option value="Khai Vị" class="bg-cardBg">Khai Vị</option>
+                    <option value="Thức Uống" class="bg-cardBg">Thức Uống</option>
+                </select>
+            </div>
+
+            <!-- Đơn giá -->
+            <div class="space-y-2">
+                <label for="Gia" class="text-xs text-gray-400 font-medium tracking-wider uppercase">Đơn Giá (VNĐ)</label>
+                <input type="number" id="Gia" name="Gia" required min="0" step="1000"
+                       class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold" 
+                       placeholder="Ví dụ: 120000" />
+            </div>
+
+            <!-- Đường dẫn ảnh -->
+            <div class="space-y-2">
+                <label for="HinhAnh" class="text-xs text-gray-400 font-medium tracking-wider uppercase">Đường dẫn Hình Ảnh</label>
+                <input type="text" id="HinhAnh" name="HinhAnh" 
+                       class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold" 
+                       placeholder="/images/ten-mon.png" />
+            </div>
+
+            <!-- Mô tả món ăn -->
+            <div class="space-y-2">
+                <label for="MoTa" class="text-xs text-gray-400 font-medium tracking-wider uppercase">Mô tả món ăn</label>
+                <textarea id="MoTa" name="MoTa" rows="3"
+                          class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold" 
+                          placeholder="Mô tả nguyên liệu, hương vị..."></textarea>
+            </div>
+
+            <!-- Submit Buttons -->
+            <div class="pt-4 flex space-x-4">
+                <a href="/Admin/MonAn" class="w-1/2 py-3.5 border border-white/10 text-xs font-semibold text-center uppercase tracking-wider rounded-xl hover:bg-white/5 transition-colors">
+                    Hủy bỏ
+                </a>
+                <button type="submit" 
+                        class="w-1/2 py-3.5 bg-darkGold text-black font-bold text-xs uppercase tracking-wider rounded-xl hover:bg-lightGold transition-colors">
+                    Tạo mới món
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+    <script>lucide.createIcons();</script>
+</body>
+</html>

@@ -1,0 +1,331 @@
+@{
+    ViewData["Title"] = "Bảng Điều Khiển Quản Trị";
+    Layout = null; // Ta dựng Layout quản trị riêng biệt cực đẹp trực tiếp tại đây để tránh bị ghi đè bởi _Layout khách hàng
+}
+
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIWAMI Admin - Dashboard</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
+                    colors: {
+                        darkGold: '#C5A880',
+                        lightGold: '#E5D5B8',
+                        adminBg: '#09090B',
+                        cardBg: '#18181B',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="font-sans antialiased bg-adminBg text-gray-100 min-h-screen flex">
+
+    <!-- 1. SIDEBAR FIXED -->
+    <aside class="w-64 bg-black border-r border-white/5 flex flex-col justify-between flex-shrink-0 h-screen sticky top-0 hidden md:flex">
+        <div class="p-6">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-3 mb-10 pb-4 border-b border-white/5">
+                <span class="font-serif text-xl font-bold tracking-widest text-darkGold">極 KIWAMI ADMIN</span>
+            </div>
+
+            <!-- Menu Navigation -->
+            <nav class="space-y-1">
+                <a href="/Admin/Dashboard" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium bg-white/5 border-l-2 border-darkGold text-white rounded-r-xl transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 text-darkGold"></i>
+                    <span>Tổng quan</span>
+                </a>
+                <a href="/Admin/DonHang" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                    <span>Đơn hàng</span>
+                </a>
+                <a href="/Admin/DatBan" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <span>Duyệt đặt bàn</span>
+                </a>
+                <a href="/Admin/MonAn" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="chef-hat" class="w-4 h-4"></i>
+                    <span>Thực đơn (Món ăn)</span>
+                </a>
+                <a href="/Admin/DanhGia" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="star" class="w-4 h-4"></i>
+                    <span>Xem đánh giá</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Khách hàng</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                    <span>Báo cáo doanh thu</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Logout / Profile -->
+        <div class="p-6 border-t border-white/5 bg-white/[0.01]">
+            <a href="/Account/Logout" class="flex items-center space-x-3 text-xs text-red-400 hover:text-red-300 transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Thoát hệ quản trị</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- 2. MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0">
+        
+        <!-- HEADER -->
+        <header class="h-20 bg-black/40 border-b border-white/5 backdrop-blur-md px-6 flex items-center justify-between z-10 sticky top-0">
+            <!-- Search -->
+            <div class="relative w-80 hidden sm:block">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </span>
+                <input type="text" class="w-full pl-10 pr-4 py-2 bg-white/5 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-darkGold" placeholder="Tìm kiếm đơn hàng, khách hàng..." />
+            </div>
+
+            <!-- Header Actions -->
+            <div class="flex items-center space-x-6">
+                <!-- Notifications -->
+                <button class="relative p-2 bg-white/5 rounded-xl border border-white/5 text-gray-400 hover:text-white transition-colors">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    <span class="absolute top-0 right-0 w-2 h-2 bg-amber-500 rounded-full"></span>
+                </button>
+
+                <!-- Admin User Info -->
+                <div class="flex items-center space-x-3 pl-4 border-l border-white/10">
+                    <div class="text-right">
+                        <span class="block text-xs font-semibold text-white">@User.Identity?.Name</span>
+                        <span class="block text-[10px] text-darkGold">Quản Trị Viên</span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-darkGold/20 border border-darkGold/30 flex items-center justify-center font-bold text-darkGold">
+                        A
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD CONTAINER -->
+        <main class="p-6 md:p-8 space-y-8 overflow-y-auto flex-1">
+            
+            <!-- Welcome Info -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-white">Tổng quan hoạt động</h1>
+                    <p class="text-xs text-gray-500 mt-1">Dữ liệu kinh doanh cập nhật theo thời gian thực.</p>
+                </div>
+                <div class="text-xs text-gray-400">
+                    Ngày hiện tại: <span class="text-white font-medium">@DateTime.Now.ToString("dd/MM/yyyy")</span>
+                </div>
+            </div>
+
+            <!-- 2.1. KPI CARDS GRID -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                
+                <!-- Card 1: Doanh thu -->
+                <div class="bg-cardBg border border-white/5 p-6 rounded-2xl relative overflow-hidden group hover:border-darkGold/30 transition-all duration-300">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Tổng doanh thu</span>
+                        <span class="p-2 bg-darkGold/10 rounded-lg text-darkGold">
+                            <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <h2 class="text-2xl font-bold">@ViewBag.TotalRevenue.ToString("N0") <span class="text-xs font-medium text-darkGold">đ</span></h2>
+                    <div class="flex items-center space-x-1.5 mt-2.5 text-[10px]">
+                        <span class="text-emerald-400 font-semibold flex items-center">
+                            <i data-lucide="trending-up" class="w-3 h-3 mr-0.5"></i> +@ViewBag.GrowthRate%
+                        </span>
+                        <span class="text-gray-500">so với tháng trước</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Tổng đơn hàng -->
+                <div class="bg-cardBg border border-white/5 p-6 rounded-2xl relative overflow-hidden group hover:border-darkGold/30 transition-all duration-300">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Tổng đơn hàng</span>
+                        <span class="p-2 bg-amber-500/10 rounded-lg text-amber-500">
+                            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <h2 class="text-2xl font-bold">@ViewBag.TotalOrders</h2>
+                    <div class="flex items-center space-x-1.5 mt-2.5 text-[10px]">
+                        <span class="text-emerald-400 font-semibold flex items-center">
+                            <i data-lucide="trending-up" class="w-3 h-3 mr-0.5"></i> +8.2%
+                        </span>
+                        <span class="text-gray-500">lượt đặt mới</span>
+                    </div>
+                </div>
+
+                <!-- Card 3: Số Khách hàng -->
+                <div class="bg-cardBg border border-white/5 p-6 rounded-2xl relative overflow-hidden group hover:border-darkGold/30 transition-all duration-300">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Khách hàng thành viên</span>
+                        <span class="p-2 bg-sky-500/10 rounded-lg text-sky-500">
+                            <i data-lucide="user-check" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <h2 class="text-2xl font-bold">@ViewBag.TotalCustomers</h2>
+                    <div class="flex items-center space-x-1.5 mt-2.5 text-[10px]">
+                        <span class="text-emerald-400 font-semibold flex items-center">
+                            <i data-lucide="trending-up" class="w-3 h-3 mr-0.5"></i> +14.5%
+                        </span>
+                        <span class="text-gray-500">đăng ký mới</span>
+                    </div>
+                </div>
+
+                <!-- Card 4: Hiệu suất phục vụ -->
+                <div class="bg-cardBg border border-white/5 p-6 rounded-2xl relative overflow-hidden group hover:border-darkGold/30 transition-all duration-300">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Hoàn thành</span>
+                        <span class="p-2 bg-emerald-500/10 rounded-lg text-emerald-500">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <h2 class="text-2xl font-bold">96.8 %</h2>
+                    <div class="flex items-center space-x-1.5 mt-2.5 text-[10px]">
+                        <span class="text-gray-400 font-semibold">Tỷ lệ hủy đơn thấp: <span class="text-red-400">3.2%</span></span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 2.2. CHARTS & RECENT ORDERS SPLIT -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <!-- Biểu đồ cột/đường doanh thu theo tháng (Chiếm 2/3) -->
+                <div class="lg:col-span-2 bg-cardBg border border-white/5 p-6 rounded-3xl space-y-4">
+                    <h3 class="text-sm font-semibold text-gray-300">Biểu đồ doanh thu năm nay</h3>
+                    <div class="h-[320px] relative">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 5 Đơn Hàng Mới Nhất (Chiếm 1/3) -->
+                <div class="bg-cardBg border border-white/5 p-6 rounded-3xl space-y-6">
+                    <div class="flex justify-between items-center border-b border-white/5 pb-4">
+                        <h3 class="text-sm font-semibold text-gray-300">Đơn hàng mới nhận</h3>
+                        <a href="/Admin/DonHang" class="text-[10px] text-darkGold hover:underline">Tất cả đơn</a>
+                    </div>
+
+                    <div class="space-y-4">
+                        @if (ViewBag.RecentOrders != null)
+                        {
+                            foreach (var order in ViewBag.RecentOrders as List<QuanAnNhatBan.Models.DonHang>)
+                            {
+                                <div class="flex items-center justify-between text-xs">
+                                    <div class="space-y-1">
+                                        <span class="font-bold text-gray-200 block">#@order.MaDonHang</span>
+                                        <span class="text-[10px] text-gray-500 block">@order.KhachHang?.HoTen</span>
+                                    </div>
+                                    <div class="text-right space-y-1">
+                                        <span class="font-semibold text-darkGold block">@order.TongTien.ToString("N0") đ</span>
+                                        
+                                        @if (order.TrangThai == "Pending")
+                                        {
+                                            <span class="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[8px] font-semibold">Chờ duyệt</span>
+                                        }
+                                        else if (order.TrangThai == "Preparing")
+                                        {
+                                            <span class="px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-500 border border-sky-500/20 text-[8px] font-semibold">Chuẩn bị</span>
+                                        }
+                                        else if (order.TrangThai == "Completed")
+                                        {
+                                            <span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[8px] font-semibold">Xong</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="px-1.5 py-0.5 rounded bg-red-500/10 text-red-500 border border-red-500/20 text-[8px] font-semibold">Đã hủy</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+    </div>
+
+    <!-- SCRIPT KHỞI TẠO BIỂU ĐỒ VÀ ICON -->
+    <script>
+        lucide.createIcons();
+
+        // Chuẩn bị dữ liệu doanh thu tháng từ Db gửi sang
+        const rawMonthlyData = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.MonthlyRevenue));
+        
+        // Tạo nhãn 12 tháng
+        const months = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12"];
+        const values = new Array(12).fill(0);
+
+        // Ánh xạ dữ liệu truy vấn từ Db vào mảng
+        if(rawMonthlyData && Array.isArray(rawMonthlyData)) {
+            rawMonthlyData.forEach(item => {
+                const mIdx = item.Month - 1;
+                if(mIdx >= 0 && mIdx < 12) {
+                    values[mIdx] = item.Revenue;
+                }
+            });
+        }
+
+        // Vẽ biểu đồ
+        const ctx = document.getElementById('revenueChart').getContext('2d');
+        const myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [{
+                    label: 'Doanh thu (VNĐ)',
+                    data: values,
+                    borderColor: '#C5A880',
+                    borderWidth: 2,
+                    backgroundColor: 'rgba(197, 168, 128, 0.05)',
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#C5A880',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255, 255, 255, 0.03)' },
+                        ticks: { color: '#71717a', font: { family: 'Outfit' } }
+                    },
+                    y: {
+                        grid: { color: 'rgba(255, 255, 255, 0.03)' },
+                        ticks: { 
+                            color: '#71717a', 
+                            font: { family: 'Outfit' },
+                            callback: function(value) {
+                                return (value / 1000000) + ' M';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
