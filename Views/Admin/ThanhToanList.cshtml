@@ -1,0 +1,116 @@
+@model IEnumerable<QuanAnNhatBan.Models.ThanhToan>
+@{
+    ViewData["Title"] = "Lịch Sử Thanh Toán";
+    var currentFilter = ViewBag.CurrentFilter as string ?? "";
+    decimal totalPaid = Model.Where(t => t.TrangThaiTT == "DaThanhToan").Sum(t => t.SoTien);
+    decimal totalUnpaid = Model.Where(t => t.TrangThaiTT == "ChuaThanhToan").Sum(t => t.SoTien);
+}
+
+<style>
+.filter-btn { padding: 0.4rem 1rem; border-radius: 1rem; font-size: 0.75rem; border: 1px solid rgba(255,255,255,0.1); color: #9ca3af; transition: all 0.2s; text-decoration: none; }
+.filter-btn:hover, .filter-btn.active { background: rgba(197,168,128,0.12); border-color: rgba(197,168,128,0.3); color: #C5A880; }
+</style>
+
+<div class="max-w-screen-xl mx-auto px-4 py-8">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="font-serif text-3xl text-white">💳 Lịch Sử Thanh Toán</h1>
+            <p class="text-gray-500 text-sm mt-1">Quản lý và xác nhận các giao dịch thanh toán</p>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="bg-white/3 border border-white/7 rounded-xl p-5">
+            <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Đã thanh toán</p>
+            <p class="text-2xl font-semibold text-green-400">@totalPaid.ToString("N0") ₫</p>
+        </div>
+        <div class="bg-white/3 border border-white/7 rounded-xl p-5">
+            <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Chưa thanh toán</p>
+            <p class="text-2xl font-semibold text-amber-400">@totalUnpaid.ToString("N0") ₫</p>
+        </div>
+        <div class="bg-white/3 border border-white/7 rounded-xl p-5">
+            <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Tổng giao dịch</p>
+            <p class="text-2xl font-semibold text-white">@Model.Count()</p>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="flex gap-2 mb-5">
+        <a href="/Admin/ThanhToanList" class="filter-btn @(string.IsNullOrEmpty(currentFilter) ? "active" : "")">Tất cả</a>
+        <a href="/Admin/ThanhToanList?statusFilter=ChuaThanhToan" class="filter-btn @(currentFilter == "ChuaThanhToan" ? "active" : "")">⏳ Chưa thanh toán</a>
+        <a href="/Admin/ThanhToanList?statusFilter=DaThanhToan" class="filter-btn @(currentFilter == "DaThanhToan" ? "active" : "")">✓ Đã thanh toán</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="mb-4 px-4 py-3 bg-green-900/30 border border-green-500/30 rounded-lg text-green-400 text-sm">✓ @TempData["SuccessMessage"]</div>
+    }
+
+    <div class="bg-white/2 border border-white/7 rounded-xl overflow-hidden">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-white/10 text-xs text-gray-400 uppercase tracking-wider">
+                    <th class="px-5 py-4 text-left">#</th>
+                    <th class="px-5 py-4 text-left">Đơn hàng</th>
+                    <th class="px-5 py-4 text-left">Khách hàng</th>
+                    <th class="px-5 py-4 text-left">Số tiền</th>
+                    <th class="px-5 py-4 text-left">Phương thức</th>
+                    <th class="px-5 py-4 text-left">Ngày</th>
+                    <th class="px-5 py-4 text-left">Trạng thái</th>
+                    <th class="px-5 py-4 text-left">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="8" class="px-5 py-12 text-center text-gray-500">Không có giao dịch nào.</td></tr>
+                }
+                @foreach (var t in Model)
+                {
+                    var isPaid = t.TrangThaiTT == "DaThanhToan";
+                    var ptText = t.PhuongThuc switch { "ChuyenKhoan" => "💳 Chuyển khoản", "The" => "💳 Thẻ", _ => "💵 Tiền mặt" };
+                    <tr class="border-b border-white/5 hover:bg-white/3 transition-colors">
+                        <td class="px-5 py-3 text-gray-500">#@t.MaThanhToan</td>
+                        <td class="px-5 py-3">
+                            <a href="/Admin/DonHang" class="text-darkGold hover:underline font-medium">Đơn #@t.MaDonHang</a>
+                            @if (t.DonHang?.SoBan.HasValue == true) { <p class="text-xs text-gray-500">Bàn @t.DonHang.SoBan</p> }
+                        </td>
+                        <td class="px-5 py-3 text-gray-300 text-xs">@(t.DonHang?.KhachHang?.HoTen ?? "—")</td>
+                        <td class="px-5 py-3 font-semibold text-white">@t.SoTien.ToString("N0") ₫</td>
+                        <td class="px-5 py-3 text-gray-400 text-xs">@ptText</td>
+                        <td class="px-5 py-3 text-gray-400 text-xs">@t.NgayThanhToan.ToString("dd/MM HH:mm")</td>
+                        <td class="px-5 py-3">
+                            @if (isPaid)
+                            {
+                                <span class="px-2.5 py-1 rounded-full text-xs bg-green-900/40 border border-green-500/30 text-green-300">✓ Đã thanh toán</span>
+                            }
+                            else
+                            {
+                                <span class="px-2.5 py-1 rounded-full text-xs bg-amber-900/40 border border-amber-500/30 text-amber-300">⏳ Chưa thanh toán</span>
+                            }
+                        </td>
+                        <td class="px-5 py-3">
+                            @if (!isPaid)
+                            {
+                                <form method="post" action="/Admin/XacNhanThanhToan" class="flex items-center gap-2">
+                                    <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAndStoreTokens(ViewContext.HttpContext).RequestToken" />
+                                    <input type="hidden" name="maThanhToan" value="@t.MaThanhToan" />
+                                    <select name="phuongThuc" class="bg-transparent border border-white/10 text-gray-300 text-xs rounded px-2 py-1">
+                                        <option value="TienMat">Tiền mặt</option>
+                                        <option value="ChuyenKhoan">Chuyển khoản</option>
+                                        <option value="The">Thẻ</option>
+                                    </select>
+                                    <button type="submit" class="px-3 py-1 rounded text-xs bg-green-900/40 border border-green-500/30 text-green-300 hover:bg-green-800/50 transition-colors whitespace-nowrap">✓ Xác nhận</button>
+                                </form>
+                            }
+                            else { <span class="text-gray-600 text-xs">—</span> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery

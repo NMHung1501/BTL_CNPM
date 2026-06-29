@@ -17,6 +17,8 @@ namespace QuanAnNhatBan.Models
         public DbSet<ChiTietDonHang> ChiTietDonHangs { get; set; } = null!;
         public DbSet<TaiKhoan> TaiKhoans { get; set; } = null!;
         public DbSet<DanhGia> DanhGias { get; set; } = null!;
+        public DbSet<DatBanTruoc> DatBanTruocs { get; set; } = null!;
+        public DbSet<ThanhToan> ThanhToans { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -123,6 +125,32 @@ namespace QuanAnNhatBan.Models
                 entity.HasOne(d => d.MonAn)
                     .WithMany(p => p.DanhGias)
                     .HasForeignKey(d => d.MaMonAn)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // Cấu hình bảng DatBanTruoc
+            modelBuilder.Entity<DatBanTruoc>(entity =>
+            {
+                entity.HasKey(e => e.MaDatBan);
+                entity.Property(e => e.TrangThai).HasDefaultValue("Pending");
+                entity.Property(e => e.NgayTao).HasDefaultValueSql("GETDATE()");
+
+                entity.HasOne(d => d.KhachHang)
+                    .WithMany()
+                    .HasForeignKey(d => d.MaKhachHang)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // Cấu hình bảng ThanhToan
+            modelBuilder.Entity<ThanhToan>(entity =>
+            {
+                entity.HasKey(e => e.MaThanhToan);
+                entity.Property(e => e.SoTien).HasPrecision(18, 0);
+                entity.Property(e => e.NgayThanhToan).HasDefaultValueSql("GETDATE()");
+
+                entity.HasOne(d => d.DonHang)
+                    .WithMany()
+                    .HasForeignKey(d => d.MaDonHang)
                     .OnDelete(DeleteBehavior.Cascade);
             });
         }

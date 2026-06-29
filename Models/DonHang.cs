@@ -30,6 +30,17 @@ namespace QuanAnNhatBan.Models
         [StringLength(20)]
         public string TrangThai { get; set; } = "Pending";
 
+        // Số bàn (nullable: nếu là MangVe hoặc GiaoHang thì null)
+        public int? SoBan { get; set; }
+
+        // Loại đơn: TaiCho | MangVe | GiaoHang
+        [StringLength(20)]
+        public string LoaiDon { get; set; } = "TaiCho";
+
+        // Ghi chú chung của toàn đơn hàng
+        [StringLength(500)]
+        public string? GhiChuDon { get; set; }
+
         // Navigation properties
         [ForeignKey("MaKhachHang")]
         public virtual KhachHang? KhachHang { get; set; }

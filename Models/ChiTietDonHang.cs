@@ -23,6 +23,14 @@ namespace QuanAnNhatBan.Models
         [Column(TypeName = "decimal(18, 0)")]
         public decimal DonGia { get; set; }
 
+        // Ghi chú riêng cho từng món: "không hành", "ít cay", "dị ứng tôm"...
+        [StringLength(300)]
+        public string? GhiChu { get; set; }
+
+        // Trạng thái món trong bếp: Pending | Preparing | Ready | Served
+        [StringLength(20)]
+        public string TrangThaiMon { get; set; } = "Pending";
+
         // Navigation properties
         [ForeignKey("MaDonHang")]
         public virtual DonHang? DonHang { get; set; }

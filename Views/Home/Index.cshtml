@@ -30,7 +30,7 @@
     // Helper function tự động lấy hình ảnh ẩm thực Nhật Bản chất lượng cao từ Unsplash
     public string GetFoodImageUrl(string phanLoai, string tenMon, string? currentImg)
     {
-        if (!string.IsNullOrEmpty(currentImg) && (currentImg.StartsWith("http://") || currentImg.StartsWith("https://")))
+        if (!string.IsNullOrEmpty(currentImg) && (currentImg.StartsWith("http://") || currentImg.StartsWith("https://") || currentImg.StartsWith("/")))
         {
             return currentImg;
         }
@@ -108,14 +108,40 @@
                 </div>
             </div>
 
-            <!-- Cột bên phải: Hộp ảnh nổi (Floating Image Card) -->
-            <div class="hidden lg:flex justify-end opacity-0 hero-fade">
-                <div class="w-80 h-96 rounded-3xl overflow-hidden border border-white/10 shadow-2xl relative group bg-black/40">
-                    <img src="https://images.unsplash.com/photo-1611143669185-af224c5e3252?auto=format&fit=crop&w=600&q=80" 
-                         alt="Kiwami Culinary Craft" 
-                         class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                    <!-- Lớp phủ gradient mờ góc dưới ảnh -->
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+            <!-- Cột bên phải: Collage động (Dynamic Floating Images) -->
+            <div class="hidden lg:flex justify-end opacity-0 hero-fade relative w-[500px] h-[550px]">
+                <style>
+                    @@keyframes float-1 { 0%, 100% { transform: translateY(0px) rotate(2deg); } 50% { transform: translateY(-30px) rotate(-1deg); } }
+                    @@keyframes float-2 { 0%, 100% { transform: translateY(0px) rotate(-2deg); } 50% { transform: translateY(-40px) rotate(-6deg); } }
+                    @@keyframes float-3 { 0%, 100% { transform: translateY(0px) rotate(0deg); } 50% { transform: translateY(30px) rotate(3deg); } }
+                    .animate-float-1 { animation: float-1 4s ease-in-out infinite; }
+                    .animate-float-2 { animation: float-2 5s ease-in-out infinite; }
+                    .animate-float-3 { animation: float-3 4.5s ease-in-out infinite; }
+                </style>
+                <!-- Main big image -->
+                <div class="absolute top-10 right-0 w-72 h-[420px] rounded-3xl overflow-hidden border border-white/10 shadow-2xl group z-20 bg-black/40 animate-float-1">
+                    <img src="/images/dishes/sushi-salmon.png" 
+                         alt="Sushi Salmon" 
+                         class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+                    <div class="absolute bottom-4 left-4"><span class="text-[10px] uppercase tracking-[0.2em] text-darkGold font-semibold bg-black/60 px-3 py-1.5 rounded-full border border-darkGold/20 backdrop-blur-sm">Tươi Sống</span></div>
+                </div>
+
+                <!-- Secondary image top left -->
+                <div class="absolute top-0 left-0 w-52 h-56 rounded-3xl overflow-hidden border border-white/10 shadow-2xl group z-10 bg-black/40 animate-float-2">
+                    <img src="/images/dishes/sashimi-platter.png" 
+                         alt="Sashimi Platter" 
+                         class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                </div>
+
+                <!-- Secondary image bottom left (Thay ảnh Wagyu bằng Ramen) -->
+                <div class="absolute bottom-10 left-10 w-60 h-52 rounded-3xl overflow-hidden border border-white/10 shadow-2xl group z-30 bg-black/40 animate-float-3">
+                    <img src="/images/dishes/ramen-tonkotsu.png" 
+                         alt="Ramen Tonkotsu" 
+                         class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                     <div class="absolute bottom-4 left-4"><span class="text-[10px] uppercase tracking-[0.2em] text-lightGold font-semibold bg-black/60 px-3 py-1.5 rounded-full border border-lightGold/20 backdrop-blur-sm">Nóng Hổi</span></div>
                 </div>
             </div>
         </div>
@@ -323,7 +349,8 @@
                     }
                 </div>
 
-                @if (ViewBag.AllReviews != null && (ViewBag.AllReviews as List<QuanAnNhatBan.Models.DanhGia>).Count > 6)
+                @{ var allReviews = ViewBag.AllReviews as List<QuanAnNhatBan.Models.DanhGia>; }
+                @if (allReviews != null && allReviews.Count > 6)
                 {
                     <div class="pt-4 text-center" id="show-all-reviews-btn-container">
                         <button onclick="showAllReviews()" class="px-6 py-2.5 bg-transparent border border-darkGold/40 hover:border-darkGold text-darkGold font-semibold text-xs tracking-wider uppercase rounded-full transition-all duration-300 inline-flex items-center space-x-2">
@@ -602,29 +629,22 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
         // Group chứa toàn bộ mô hình bàn tiệc món ăn 3D để dễ thao tác xoay chuyển
         const foodTableGroup = new THREE.Group();
+        foodTableGroup.position.set(0, 0, 0); // Đặt ở giữa
+        foodTableGroup.scale.setScalar(1);
         scene.add(foodTableGroup);
 
         // 2.1. Thiết kế Bàn tiệc & Đĩa đá Nhật Bản
         const tableGeo = new THREE.CylinderGeometry(4, 4.1, 0.3, 32);
-        const tableMat = new THREE.MeshStandardMaterial({ 
-            color: 0x111111, 
-            roughness: 0.9, 
-            metalness: 0.1 
-        });
+        const tableMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9, metalness: 0.1 });
         const table = new THREE.Mesh(tableGeo, tableMat);
         table.position.y = -1.2;
         table.receiveShadow = true;
         foodTableGroup.add(table);
 
         const plateGeo = new THREE.BoxGeometry(2.4, 0.08, 1.6);
-        const plateMat = new THREE.MeshStandardMaterial({ 
-            color: 0x222222, 
-            roughness: 0.85, 
-            metalness: 0.3 
-        });
+        const plateMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.85, metalness: 0.3 });
         const plate = new THREE.Mesh(plateGeo, plateMat);
         plate.position.y = -1.0;
         plate.castShadow = true;
@@ -636,35 +656,26 @@
         sushiGroup.position.set(0, -0.92, 0);
         foodTableGroup.add(sushiGroup);
 
-        // Cuộn cơm sushi (Cylinder màu trắng nhám)
+        // Cuộn cơm sushi
         const riceGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.3, 24);
-        const riceMat = new THREE.MeshStandardMaterial({ 
-            color: 0xefefef, 
-            roughness: 0.95 
-        });
+        const riceMat = new THREE.MeshStandardMaterial({ color: 0xefefef, roughness: 0.95 });
         const rice = new THREE.Mesh(riceGeo, riceMat);
         sushiGroup.add(rice);
 
-        // Lá rong biển Norri bọc xung quanh (Cylinder lớn hơn 1 tí, rỗng ruột)
+        // Lá rong biển Norri
         const noriGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 24, 1, true);
-        const noriMat = new THREE.MeshStandardMaterial({ 
-            color: 0x050c05, 
-            roughness: 0.9 
-        });
+        const noriMat = new THREE.MeshStandardMaterial({ color: 0x050c05, roughness: 0.9 });
         const nori = new THREE.Mesh(noriGeo, noriMat);
         sushiGroup.add(nori);
 
-        // Lát cá hồi tươi nằm phía trên (Box màu cam hồng + sọc trắng tạo vân cá hồi)
+        // Lát cá hồi
         const fishGeo = new THREE.BoxGeometry(0.6, 0.08, 0.45);
-        const fishMat = new THREE.MeshStandardMaterial({ 
-            color: 0xff6a4d, 
-            roughness: 0.3, 
-            metalness: 0.1 
-        });
+        const fishMat = new THREE.MeshStandardMaterial({ color: 0xff6a4d, roughness: 0.3, metalness: 0.1 });
         const salmonTopping = new THREE.Mesh(fishGeo, fishMat);
         salmonTopping.position.set(0, 0.18, 0);
         salmonTopping.castShadow = true;
         sushiGroup.add(salmonTopping);
+
 
         // 2.3. Dựng Phông Nền Núi Phú Sĩ Mờ Ảo Phía Sau
         const fujiGroup = new THREE.Group();
@@ -696,6 +707,11 @@
         const ambientLight = new THREE.AmbientLight(0x0a0a0c, 1.5);
         scene.add(ambientLight);
 
+        // Ánh sáng phụ màu xanh lam tối dịu nhẹ phía sau tạo độ tương phản màu sắc
+        const fillLight = new THREE.DirectionalLight(0x3f51b5, 1.2);
+        fillLight.position.set(-6, 2, -10);
+        scene.add(fillLight);
+
         // Điểm sáng vàng ấm giả lập ánh nến / đèn lồng chiếu từ trên xuống đĩa ăn
         const warmLight = new THREE.PointLight(0xffb74d, 6, 20);
         warmLight.position.set(2, 4, 3);
@@ -704,11 +720,6 @@
         warmLight.shadow.mapSize.height = 1024;
         scene.add(warmLight);
 
-        // Ánh sáng phụ màu xanh lam tối dịu nhẹ phía sau tạo độ tương phản màu sắc
-        const fillLight = new THREE.DirectionalLight(0x3f51b5, 1.2);
-        fillLight.position.set(-6, 2, -10);
-        scene.add(fillLight);
-
         // 2.5. HỆ THỐNG HẠT PARTICLE KHÓI STEAM BỐC LÊN TỪ MÓN ĂN
         const steamCount = 40;
         const steamGeo = new THREE.BufferGeometry();
@@ -716,7 +727,6 @@
         const steamSpeeds = [];
 
         for(let i=0; i<steamCount; i++) {
-            // Khởi tạo vị trí hạt khói tại khu vực đĩa ăn
             steamPositions[i*3] = (Math.random() - 0.5) * 0.4;
             steamPositions[i*3+1] = -0.7 + Math.random() * 2;
             steamPositions[i*3+2] = (Math.random() - 0.5) * 0.4;
@@ -726,21 +736,14 @@
                 z: (Math.random() - 0.5) * 0.005
             });
         }
-
         steamGeo.setAttribute('position', new THREE.BufferAttribute(steamPositions, 3));
 
-        // Chất liệu cho khói steam (mờ nhạt, trong suốt)
         const steamMat = new THREE.PointsMaterial({
-            color: 0xffe0b2,
-            size: 0.12,
-            transparent: true,
-            opacity: 0.2,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false
+            color: 0xffe0b2, size: 0.12, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false
         });
-
         const steamParticles = new THREE.Points(steamGeo, steamMat);
-        scene.add(steamParticles);
+        foodTableGroup.add(steamParticles);
+
 
         // 2.6. HỆ THỐNG BỤI KHÍ LƠ LỬNG TRONG KHÔNG GIAN (DUST PARTICLES)
         const dustCount = 200;
@@ -770,6 +773,19 @@
         // =========================================================================
         gsap.registerPlugin(ScrollTrigger);
 
+        // Di chuyển núi Phú Sĩ nhẹ nhàng tạo chiều sâu Parallax
+        gsap.to(fujiGroup.position, {
+            scrollTrigger: {
+                trigger: "body",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 0.5
+            },
+            y: -2.5,
+            z: -15,
+            ease: "none"
+        });
+
         // Liên kết chuyển động cuộn trang với Three.js Group
         // 1. Ở Hero: Đĩa ăn nằm ở trung tâm
         // 2. Cuộn tới About: Đĩa ăn trượt sang bên phải, xoay góc để nhường không gian cho text
@@ -798,19 +814,6 @@
             .to(foodTableGroup.position, { y: -6, z: -5, duration: 1 })
             .to(foodTableGroup.rotation, { x: 1, duration: 1 }, "<");
 
-        // Di chuyển núi Phú Sĩ nhẹ nhàng tạo chiều sâu Parallax
-        gsap.to(fujiGroup.position, {
-            scrollTrigger: {
-                trigger: "body",
-                start: "top top",
-                end: "bottom bottom",
-                scrub: 0.5
-            },
-            y: -2.5,
-            z: -15,
-            ease: "none"
-        });
-
         // =========================================================================
         // 4. VÒNG LẶP RENDER (ANIMATION LOOP)
         // =========================================================================
@@ -820,21 +823,14 @@
             const elapsedTime = clock.getElapsedTime();
 
             // Xoay nhẹ đĩa ăn liên tục để tạo sức sống tự nhiên
-            if (foodTableGroup.position.y > -5) {
-                sushiGroup.rotation.y += 0.005;
-            }
+            sushiGroup.rotation.y += 0.005;
 
             // Animate khói steam bốc lên
             const positions = steamGeo.attributes.position.array;
             for(let i=0; i<steamCount; i++) {
-                // Tăng tọa độ Y (bay lên)
                 positions[i*3+1] += steamSpeeds[i].y;
-                
-                // Dao động nhẹ trục X và Z
                 positions[i*3] += Math.sin(elapsedTime + i) * 0.002;
                 positions[i*3+2] += Math.cos(elapsedTime + i) * 0.002;
-
-                // Nếu hạt khói bay quá cao, hồi sinh lại tại bề mặt đĩa ăn
                 if (positions[i*3+1] > 1.8) {
                     positions[i*3] = (Math.random() - 0.5) * 0.4;
                     positions[i*3+1] = -0.9;

@@ -1,0 +1,97 @@
+@model IEnumerable<QuanAnNhatBan.Models.DatBanTruoc>
+@{
+    ViewData["Title"] = "Quản Lý Đặt Bàn Trước";
+}
+
+<div class="max-w-screen-xl mx-auto px-4 py-8">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="font-serif text-3xl text-white">📅 Đặt Bàn Trước</h1>
+            <p class="text-gray-500 text-sm mt-1">Quản lý lịch hẹn đặt bàn của khách hàng</p>
+        </div>
+        <div class="flex gap-3 text-xs">
+            <span class="px-3 py-1.5 rounded-full bg-amber-900/30 border border-amber-500/30 text-amber-300">
+                ⏳ Chờ: @Model.Count(d => d.TrangThai == "Pending")
+            </span>
+            <span class="px-3 py-1.5 rounded-full bg-green-900/30 border border-green-500/30 text-green-300">
+                ✓ Xác nhận: @Model.Count(d => d.TrangThai == "Confirmed")
+            </span>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="mb-4 px-4 py-3 bg-green-900/30 border border-green-500/30 rounded-lg text-green-400 text-sm">✓ @TempData["SuccessMessage"]</div>
+    }
+
+    <div class="bg-white/2 border border-white/7 rounded-xl overflow-hidden">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-white/10 text-xs text-gray-400 uppercase tracking-wider">
+                    <th class="px-5 py-4 text-left">#</th>
+                    <th class="px-5 py-4 text-left">Khách hàng</th>
+                    <th class="px-5 py-4 text-left">Ngày đến</th>
+                    <th class="px-5 py-4 text-left">Giờ</th>
+                    <th class="px-5 py-4 text-left">Số người</th>
+                    <th class="px-5 py-4 text-left">Ghi chú</th>
+                    <th class="px-5 py-4 text-left">Trạng thái</th>
+                    <th class="px-5 py-4 text-left">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="8" class="px-5 py-12 text-center text-gray-500">Chưa có lịch đặt bàn nào.</td></tr>
+                }
+                @foreach (var b in Model)
+                {
+                    var statusClass = b.TrangThai switch {
+                        "Confirmed" => "bg-green-900/40 text-green-300 border-green-500/30",
+                        "Canceled" => "bg-red-900/40 text-red-400 border-red-500/30",
+                        _ => "bg-amber-900/40 text-amber-300 border-amber-500/30"
+                    };
+                    var statusText = b.TrangThai switch {
+                        "Confirmed" => "✓ Xác nhận", "Canceled" => "✗ Đã hủy", _ => "⏳ Chờ duyệt"
+                    };
+                    <tr class="border-b border-white/5 hover:bg-white/3 transition-colors">
+                        <td class="px-5 py-3 text-gray-500">#@b.MaDatBan</td>
+                        <td class="px-5 py-3">
+                            <p class="text-white font-medium">@b.HoTen</p>
+                            <p class="text-gray-400 text-xs">@b.SoDienThoai</p>
+                        </td>
+                        <td class="px-5 py-3 text-gray-300">@b.NgayDen.ToString("dd/MM/yyyy")</td>
+                        <td class="px-5 py-3 text-darkGold font-medium">@b.GioUuTien</td>
+                        <td class="px-5 py-3 text-gray-300">@b.SoNguoi người</td>
+                        <td class="px-5 py-3 text-gray-400 text-xs max-w-xs truncate">@(b.GhiChu ?? "—")</td>
+                        <td class="px-5 py-3">
+                            <span class="px-2.5 py-1 rounded-full text-xs border @statusClass">@statusText</span>
+                        </td>
+                        <td class="px-5 py-3">
+                            @if (b.TrangThai == "Pending")
+                            {
+                                <div class="flex gap-2">
+                                    <form method="post" action="/Admin/DuyetDatBan">
+                                        <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAndStoreTokens(ViewContext.HttpContext).RequestToken" />
+                                        <input type="hidden" name="id" value="@b.MaDatBan" />
+                                        <button type="submit" class="px-3 py-1 rounded text-xs bg-green-900/40 border border-green-500/30 text-green-300 hover:bg-green-800/50 transition-colors">✓ Duyệt</button>
+                                    </form>
+                                    <form method="post" action="/Admin/TuChoiDatBan">
+                                        <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAndStoreTokens(ViewContext.HttpContext).RequestToken" />
+                                        <input type="hidden" name="id" value="@b.MaDatBan" />
+                                        <button type="submit" class="px-3 py-1 rounded text-xs bg-red-900/40 border border-red-500/30 text-red-400 hover:bg-red-800/50 transition-colors">✗ Từ chối</button>
+                                    </form>
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="text-gray-600 text-xs">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery

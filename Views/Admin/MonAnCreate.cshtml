@@ -41,7 +41,7 @@
             </a>
         </div>
 
-        <form action="/Admin/MonAnCreate" method="post" class="space-y-5">
+        <form action="/Admin/MonAnCreate" method="post" enctype="multipart/form-data" class="space-y-5">
             @Html.AntiForgeryToken()
 
             <!-- Tên món ăn -->
@@ -56,16 +56,16 @@
             <div class="space-y-2">
                 <label for="PhanLoai" class="text-xs text-gray-400 font-medium tracking-wider uppercase">Phân Loại</label>
                 <select id="PhanLoai" name="PhanLoai" required 
-                        class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold">
+                     class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold">
                     <option value="Sushi" class="bg-cardBg">Sushi</option>
                     <option value="Sashimi" class="bg-cardBg">Sashimi</option>
-                    <option value="Maki (Cuộn)" class="bg-cardBg">Maki (Cuộn)</option>
+                    <option value="Maki" class="bg-cardBg">Maki</option>
                     <option value="Mì" class="bg-cardBg">Mì</option>
-                    <option value="Món Chiên" class="bg-cardBg">Món Chiên</option>
-                    <option value="Ăn Vặt" class="bg-cardBg">Ăn Vặt</option>
-                    <option value="Súp" class="bg-cardBg">Súp</option>
-                    <option value="Khai Vị" class="bg-cardBg">Khai Vị</option>
-                    <option value="Thức Uống" class="bg-cardBg">Thức Uống</option>
+                    <option value="Chiên - Nướng" class="bg-cardBg">Chiên - Nướng</option>
+                    <option value="Khai vị" class="bg-cardBg">Khai vị</option>
+                    <option value="Đồ uống" class="bg-cardBg">Đồ uống</option>
+                    <option value="Rượu - Bia" class="bg-cardBg">Rượu - Bia</option>
+                    <option value="Tráng miệng" class="bg-cardBg">Tráng miệng</option>
                 </select>
             </div>
 
@@ -77,12 +77,25 @@
                        placeholder="Ví dụ: 120000" />
             </div>
 
-            <!-- Đường dẫn ảnh -->
+            <!-- Hình ảnh: Upload file hoặc nhập URL -->
             <div class="space-y-2">
-                <label for="HinhAnh" class="text-xs text-gray-400 font-medium tracking-wider uppercase">Đường dẫn Hình Ảnh</label>
-                <input type="text" id="HinhAnh" name="HinhAnh" 
-                       class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold" 
-                       placeholder="/images/ten-mon.png" />
+                <label class="text-xs text-gray-400 font-medium tracking-wider uppercase">Hình Ảnh</label>
+                <div class="space-y-2">
+                    <div>
+                        <p class="text-xs text-gray-500 mb-1">📁 Upload file ảnh:</p>
+                        <input type="file" name="imageFile" accept="image/*"
+                               class="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-gray-300 focus:outline-none focus:border-darkGold file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:bg-darkGold/20 file:text-darkGold"
+                               onchange="previewImage(this)" />
+                    </div>
+                    <div class="text-xs text-gray-500 text-center">— hoặc —</div>
+                    <div>
+                        <p class="text-xs text-gray-500 mb-1">🔗 Nhập URL ảnh:</p>
+                        <input type="text" name="imageUrl" id="imageUrl"
+                               class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-darkGold"
+                               placeholder="https://example.com/image.jpg" onchange="previewUrl(this.value)" />
+                    </div>
+                    <img id="img-preview" src="" alt="Preview" class="mt-2 w-full h-40 object-cover rounded-xl hidden border border-white/10" />
+                </div>
             </div>
 
             <!-- Mô tả món ăn -->
@@ -108,6 +121,21 @@
 
     </div>
 
-    <script>lucide.createIcons();</script>
+    <script>
+        lucide.createIcons();
+        function previewImage(input) {
+            const preview = document.getElementById('img-preview');
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => { preview.src = e.target.result; preview.classList.remove('hidden'); };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        function previewUrl(url) {
+            const preview = document.getElementById('img-preview');
+            if (url) { preview.src = url; preview.classList.remove('hidden'); }
+            else { preview.classList.add('hidden'); }
+        }
+    </script>
 </body>
 </html>

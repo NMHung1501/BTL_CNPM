@@ -1,326 +1,514 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @model IEnumerable<QuanAnNhatBan.Models.MonAn>
 @{
-    ViewData["Title"] = "Thực Đơn Tinh Hoa";
-    var categories = ViewBag.Categories as List<string>;
+    ViewData["Title"] = "Thực Đơn KIWAMI";
+    var categories = ViewBag.Categories as List<string> ?? new List<string>();
+    var selectedCategory = ViewBag.SelectedCategory as string ?? "";
 }
 
-@functions {
-    // Helper function tự động gán hình ảnh ẩm thực Nhật Bản chất lượng cao từ Unsplash
-    public string GetFoodImageUrl(string phanLoai, string tenMon, string? currentImg)
-    {
-        if (!string.IsNullOrEmpty(currentImg) && (currentImg.StartsWith("http://") || currentImg.StartsWith("https://")))
-        {
-            return currentImg;
-        }
-        
-        string tenMonLower = tenMon.ToLower();
-        string phanLoaiLower = phanLoai.ToLower();
-        
-        if (tenMonLower.Contains("hồi") && phanLoaiLower.Contains("sashimi"))
-            return "https://images.unsplash.com/photo-1534482421-64566f976cfa?auto=format&fit=crop&w=300&q=80"; // Salmon Sashimi
-        if (tenMonLower.Contains("hồi") && phanLoaiLower.Contains("sushi"))
-            return "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=300&q=80"; // Salmon Sushi
-        if (tenMonLower.Contains("ngừ") && phanLoaiLower.Contains("sushi"))
-            return "https://images.unsplash.com/photo-1582450871972-ab5ca641643d?auto=format&fit=crop&w=300&q=80"; // Tuna Sushi
-        if (tenMonLower.Contains("lươn") || tenMonLower.Contains("unagi"))
-            return "https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?auto=format&fit=crop&w=300&q=80"; // Unagi
-        if (phanLoaiLower.Contains("sashimi"))
-            return "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=300&q=80"; // Sashimi Mix
-        if (phanLoaiLower.Contains("maki") || tenMonLower.Contains("cuộn"))
-            return "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=300&q=80"; // Maki
-        if (tenMonLower.Contains("ramen") || tenMonLower.Contains("mì"))
-            return "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=300&q=80"; // Ramen
-        if (tenMonLower.Contains("tempura"))
-            return "https://images.unsplash.com/photo-1581546129824-77f6b2156828?auto=format&fit=crop&w=300&q=80"; // Tempura
-        if (tenMonLower.Contains("takoyaki") || tenMonLower.Contains("bạch tuộc"))
-            return "https://images.unsplash.com/photo-1596450514735-111a2fe02935?auto=format&fit=crop&w=300&q=80"; // Takoyaki
-        if (tenMonLower.Contains("súp") || tenMonLower.Contains("miso"))
-            return "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=300&q=80"; // Soup
-        if (tenMonLower.Contains("sake") || phanLoaiLower.Contains("uống"))
-            return "https://images.unsplash.com/photo-1608897013039-887f21d8c804?auto=format&fit=crop&w=300&q=80"; // Sake
-            
-        return "https://images.unsplash.com/photo-1611143669185-af224c5e3252?auto=format&fit=crop&w=300&q=80"; // Generic Japanese food
+
+<style>
+    .menu-hero {
+        background: linear-gradient(135deg, #0d0d0d 0%, #1a1208 50%, #0d0d0d 100%);
+        padding: 5rem 0 3rem;
+        text-align: center;
+        border-bottom: 1px solid rgba(197,168,128,0.15);
     }
-}
+    .category-tab {
+        display: inline-flex; align-items: center; gap: 0.4rem;
+        padding: 0.5rem 1.2rem; border-radius: 2rem;
+        border: 1px solid rgba(197,168,128,0.2);
+        color: #9ca3af; font-size: 0.75rem; letter-spacing: 0.08em;
+        cursor: pointer; transition: all 0.25s; text-decoration: none;
+    }
+    .category-tab:hover, .category-tab.active {
+        background: rgba(197,168,128,0.12); border-color: #C5A880; color: #C5A880;
+    }
+    .dish-card {
+        background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 1rem; overflow: hidden;
+        transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+    }
+    .dish-card:hover {
+        transform: translateY(-4px); border-color: rgba(197,168,128,0.3);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(197,168,128,0.1);
+    }
+    .dish-img {
+        width: 100%; height: 200px; object-fit: cover;
+        transition: transform 0.4s;
+    }
+    .dish-card:hover .dish-img { transform: scale(1.05); }
+    .dish-img-placeholder {
+        width: 100%; height: 200px;
+        background: linear-gradient(135deg, #1a1208, #0d0d0d);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 3rem;
+    }
+    .badge-category {
+        display: inline-block; padding: 0.2rem 0.7rem;
+        border-radius: 1rem; font-size: 0.65rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .add-btn {
+        width: 34px; height: 34px; border-radius: 50%;
+        background: rgba(197,168,128,0.15); border: 1px solid rgba(197,168,128,0.3);
+        color: #C5A880; display: flex; align-items: center; justify-content: center;
+        cursor: pointer; transition: all 0.25s; font-size: 1.2rem;
+    }
+    .add-btn:hover { background: #C5A880; color: #000; }
 
-<div class="max-w-7xl mx-auto px-6 py-12">
-    <!-- Header -->
-    <div class="text-center mb-16">
-        <span class="text-xs uppercase tracking-[0.3em] text-darkGold font-semibold">Trải nghiệm ẩm thực tuyệt hảo</span>
-        <h1 class="font-serif text-4xl md:text-6xl font-bold mt-2 text-glow">Thực Đơn Nhà Hàng</h1>
+    /* Sidebar Cart */
+    #cart-sidebar {
+        position: fixed; top: 80px; right: 0; width: 340px;
+        height: calc(100vh - 80px); background: rgba(13,13,13,0.97);
+        backdrop-filter: blur(20px); border-left: 1px solid rgba(197,168,128,0.12);
+        z-index: 40; transform: translateX(100%);
+        transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+        display: flex; flex-direction: column; overflow: hidden;
+    }
+    #cart-sidebar.open { transform: translateX(0); }
+    #cart-toggle {
+        position: fixed; bottom: 2rem; right: 2rem; z-index: 50;
+        background: linear-gradient(135deg, #C5A880, #a88960);
+        color: #000; border: none; border-radius: 50%; width: 58px; height: 58px;
+        cursor: pointer; box-shadow: 0 8px 24px rgba(197,168,128,0.35);
+        transition: transform 0.25s, box-shadow 0.25s;
+        display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
+    }
+    #cart-toggle:hover { transform: scale(1.08); box-shadow: 0 12px 30px rgba(197,168,128,0.5); }
+    #cart-badge {
+        position: absolute; top: -4px; right: -4px;
+        background: #ef4444; color: white; border-radius: 50%;
+        width: 20px; height: 20px; font-size: 0.65rem; font-weight: 700;
+        display: none; align-items: center; justify-content: center;
+    }
+    .cart-item {
+        display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .cart-item-qty {
+        display: flex; align-items: center; gap: 0.4rem;
+    }
+    .qty-btn {
+        width: 24px; height: 24px; border-radius: 50%;
+        background: rgba(197,168,128,0.1); border: 1px solid rgba(197,168,128,0.2);
+        color: #C5A880; cursor: pointer; transition: all 0.2s;
+        display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+    }
+    .qty-btn:hover { background: rgba(197,168,128,0.25); }
+
+    /* Checkout modal */
+    #checkout-modal {
+        position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.8);
+        backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center;
+    }
+    #checkout-modal.open { display: flex; }
+    .modal-box {
+        background: #111; border: 1px solid rgba(197,168,128,0.2); border-radius: 1.25rem;
+        width: 90%; max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 2rem;
+    }
+    .form-input {
+        width: 100%; background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.1); border-radius: 0.5rem;
+        color: #f3f4f6; padding: 0.6rem 0.9rem; font-size: 0.85rem;
+        transition: border-color 0.2s;
+    }
+    .form-input:focus { border-color: rgba(197,168,128,0.5); outline: none; }
+    .form-input option { background-color: #1a1208; color: #f3f4f6; }
+    .form-label { display: block; font-size: 0.7rem; color: #9ca3af; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.4rem; }
+</style>
+
+<!-- Hero -->
+<section class="menu-hero">
+    <p class="text-xs text-gray-500 tracking-[0.3em] uppercase mb-3">KIWAMI RESTAURANT</p>
+    <h1 class="font-serif text-4xl md:text-5xl font-bold text-white mb-4">Thực Đơn <span class="text-darkGold">Mùa Hè</span></h1>
+    <p class="text-gray-400 text-sm max-w-lg mx-auto">Hương vị ẩm thực Nhật Bản đích thực, được chế biến từ nguyên liệu tươi nhập khẩu hàng ngày.</p>
+</section>
+
+<main class="max-w-screen-xl mx-auto px-4 py-8">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="mb-6 px-5 py-3 bg-green-900/30 border border-green-500/30 rounded-lg text-green-400 text-sm">✓ @TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="mb-6 px-5 py-3 bg-red-900/30 border border-red-500/30 rounded-lg text-red-400 text-sm">✗ @TempData["ErrorMessage"]</div>
+    }
+
+    <!-- Search Bar & Category Tabs -->
+    <div class="flex flex-col gap-5 mb-8">
+        <!-- Search Bar -->
+        <div class="relative w-full max-w-md">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                <i data-lucide="search" class="w-4 h-4"></i>
+            </span>
+            <input type="text" id="searchInput" onkeyup="filterMenu()"
+                   class="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 rounded-full text-sm text-white focus:outline-none focus:border-darkGold transition-colors shadow-inner"
+                   placeholder="Tìm kiếm món ăn..." />
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="flex flex-wrap gap-2">
+            <a href="/Order" class="category-tab @(string.IsNullOrEmpty(selectedCategory) ? "active" : "")">🍽 Tất cả</a>
+            @foreach (var cat in categories)
+            {
+                var emoji = cat switch {
+                    "Sushi" => "🍣", "Sashimi" => "🐟", "Maki" => "🥢",
+                    "Mì" => "🍜", "Chiên - Nướng" => "🔥", "Khai vị" => "🥗",
+                    "Đồ uống" => "🍵", "Rượu - Bia" => "🍶", "Tráng miệng" => "🍡",
+                    _ => "🍽"
+                };
+                <a href="/Order?category=@Uri.EscapeDataString(cat)"
+                   class="category-tab @(selectedCategory == cat ? "active" : "")">
+                    @emoji @cat
+                </a>
+            }
+        </div>
     </div>
 
-    <!-- Layout Grid: Menu bên trái, Giỏ hàng bên phải -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-10 items-start">
-        
-        <!-- Cột Bên Trái: Danh Sách Món Ăn & Bộ Lọc -->
-        <div class="lg:col-span-2 space-y-8">
-            
-            <!-- Category Tabs -->
-            <div class="flex items-center space-x-3 overflow-x-auto pb-4 border-b border-white/5 no-scrollbar">
-                <button onclick="filterCategory('All')" 
-                        class="tab-btn px-6 py-2.5 rounded-full text-xs font-semibold tracking-wider uppercase border border-darkGold bg-darkGold text-black transition-all">
-                    Tất cả
+    <!-- Menu Grid -->
+    @if (!Model.Any())
+    {
+        <div class="text-center py-20 text-gray-500">
+            <p class="text-4xl mb-4">🍽</p>
+            <p>Không có món ăn nào trong danh mục này.</p>
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            @foreach (var item in Model)
+            {
+                var catColor = item.PhanLoai switch {
+                    "Sushi" => "bg-amber-900/40 text-amber-300",
+                    "Sashimi" => "bg-red-900/40 text-red-300",
+                    "Maki" => "bg-orange-900/40 text-orange-300",
+                    "Mì" => "bg-yellow-900/40 text-yellow-300",
+                    "Chiên - Nướng" => "bg-rose-900/40 text-rose-300",
+                    "Khai vị" => "bg-green-900/40 text-green-300",
+                    "Đồ uống" => "bg-teal-900/40 text-teal-300",
+                    "Rượu - Bia" => "bg-purple-900/40 text-purple-300",
+                    "Tráng miệng" => "bg-pink-900/40 text-pink-300",
+                    _ => "bg-gray-800 text-gray-300"
+                };
+                <div class="dish-card" id="dish-@item.MaMonAn">
+                    <div class="overflow-hidden relative">
+                        @if (!string.IsNullOrEmpty(item.HinhAnh))
+                        {
+                            <img src="@(item.HinhAnh.StartsWith("http") ? item.HinhAnh : "/" + item.HinhAnh.TrimStart('/'))" alt="@item.TenMon" class="dish-img" onerror="this.parentElement.innerHTML='<div class=\'dish-img-placeholder\'>🍽</div>'" />
+                        }
+                        else
+                        {
+                            <div class="dish-img-placeholder">
+                                @(item.PhanLoai == "Sushi" ? "🍣" : item.PhanLoai == "Mì" ? "🍜" : item.PhanLoai == "Đồ uống" ? "🍵" : "🍽")
+                            </div>
+                        }
+                        <span class="absolute top-3 left-3 badge-category @catColor">@item.PhanLoai</span>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-semibold text-white text-sm mb-1 leading-snug">@item.TenMon</h3>
+                        @if (!string.IsNullOrEmpty(item.MoTa))
+                        {
+                            <p class="text-gray-500 text-xs mb-3 line-clamp-2">@item.MoTa</p>
+                        }
+                        <div class="flex items-center justify-between mt-auto">
+                            <span class="text-darkGold font-semibold">@item.Gia.ToString("N0") ₫</span>
+                            <button class="add-btn" onclick="addToCart(@item.MaMonAn, '@item.TenMon.Replace("'","\\'")', @item.Gia)" title="Thêm vào giỏ">+</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        <!-- Pagination Controls -->
+        <div id="pagination-controls" class="flex justify-center items-center mt-10 space-x-2"></div>
+    }
+</main>
+
+<!-- Cart Toggle Button -->
+<button id="cart-toggle" onclick="toggleCart()" title="Giỏ hàng">
+    🛒
+    <span id="cart-badge"></span>
+</button>
+
+<!-- Cart Sidebar -->
+<div id="cart-sidebar">
+    <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+        <h2 class="font-semibold text-white text-sm">🛒 Giỏ hàng của bạn</h2>
+        <button onclick="toggleCart()" class="text-gray-400 hover:text-white text-lg">✕</button>
+    </div>
+
+    <div id="cart-items" class="flex-1 overflow-y-auto py-2">
+        <p id="cart-empty" class="text-center text-gray-500 text-sm py-12">Chưa có món nào</p>
+    </div>
+
+    <div class="p-5 border-t border-white/10 space-y-3">
+        <div class="flex justify-between text-sm">
+            <span class="text-gray-400">Tạm tính:</span>
+            <span id="cart-total" class="text-white font-semibold">0 ₫</span>
+        </div>
+        <button onclick="proceedCheckout()"
+            class="w-full py-3 bg-darkGold text-black font-semibold rounded-lg text-sm hover:bg-lightGold transition-colors">
+            Đặt món →
+        </button>
+        <button onclick="clearCart()" class="w-full py-2 text-gray-500 hover:text-red-400 text-xs transition-colors">
+            Xóa giỏ hàng
+        </button>
+    </div>
+</div>
+
+<!-- Checkout Modal -->
+<div id="checkout-modal">
+    <div class="modal-box">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="font-serif text-xl text-white">Xác Nhận Đặt Món</h2>
+            <button onclick="closeCheckout()" class="text-gray-400 hover:text-white">✕</button>
+        </div>
+
+        <form id="checkout-form" method="post" action="/Order/SubmitOrder">
+            <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAndStoreTokens(ViewContext.HttpContext).RequestToken" />
+            <input type="hidden" id="items-json" name="itemsJson" value="" />
+
+            <div class="space-y-4">
+                <!-- Loại đơn -->
+                <div>
+                    <label class="form-label">Loại đơn hàng</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="flex flex-col items-center gap-1 p-3 rounded-lg border border-white/10 cursor-pointer hover:border-darkGold/50 transition-colors has-[:checked]:border-darkGold has-[:checked]:bg-darkGold/10">
+                            <input type="radio" name="loaiDon" value="TaiCho" checked class="sr-only" onchange="toggleBanField(true)">
+                            <span class="text-xl">🪑</span>
+                            <span class="text-xs text-gray-300">Tại chỗ</span>
+                        </label>
+                        <label class="flex flex-col items-center gap-1 p-3 rounded-lg border border-white/10 cursor-pointer hover:border-darkGold/50 transition-colors has-[:checked]:border-darkGold has-[:checked]:bg-darkGold/10">
+                            <input type="radio" name="loaiDon" value="MangVe" class="sr-only" onchange="toggleBanField(false)">
+                            <span class="text-xl">🥡</span>
+                            <span class="text-xs text-gray-300">Mang về</span>
+                        </label>
+                        <label class="flex flex-col items-center gap-1 p-3 rounded-lg border border-white/10 cursor-pointer hover:border-darkGold/50 transition-colors has-[:checked]:border-darkGold has-[:checked]:bg-darkGold/10">
+                            <input type="radio" name="loaiDon" value="GiaoHang" class="sr-only" onchange="toggleBanField(false)">
+                            <span class="text-xl">🛵</span>
+                            <span class="text-xs text-gray-300">Giao hàng</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Số bàn (hiển thị khi chọn Tại chỗ) -->
+                <div id="soban-field">
+                    <label class="form-label">Số bàn</label>
+                    <select name="soBan" class="form-input">
+                        <option value="">-- Chọn bàn --</option>
+                        @for (int i = 1; i <= 20; i++) { <option value="@i">Bàn @i</option> }
+                    </select>
+                </div>
+
+                <!-- Mã khuyến mãi -->
+                <div>
+                    <label class="form-label">Mã khuyến mãi (nếu có)</label>
+                    <input type="text" name="voucherCode" placeholder="VD: OPENING26" class="form-input" />
+                </div>
+
+                <!-- Ghi chú đơn -->
+                <div>
+                    <label class="form-label">Ghi chú chung</label>
+                    <textarea name="ghiChuDon" rows="2" placeholder="VD: Sinh nhật, dị ứng hải sản..." class="form-input resize-none"></textarea>
+                </div>
+
+                <!-- Order Summary -->
+                <div class="bg-white/3 rounded-lg p-4 space-y-2">
+                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-2">Tóm tắt đơn hàng</p>
+                    <div id="modal-items" class="space-y-1 text-sm text-gray-300"></div>
+                    <div class="border-t border-white/10 pt-2 flex justify-between font-semibold text-white">
+                        <span>Tổng cộng</span>
+                        <span id="modal-total" class="text-darkGold"></span>
+                    </div>
+                </div>
+
+                @if (!User.Identity?.IsAuthenticated ?? true)
+                {
+                    <div class="bg-amber-900/20 border border-amber-500/30 rounded-lg p-3 text-xs text-amber-300">
+                        ⚠️ Bạn cần <a href="/Account/Login" class="underline font-medium">đăng nhập</a> để đặt món.
+                    </div>
+                }
+
+                <button type="submit" class="w-full py-3 bg-darkGold text-black font-semibold rounded-lg hover:bg-lightGold transition-colors">
+                    ✓ Xác nhận đặt món
                 </button>
-                @if (categories != null)
-                {
-                    foreach (var cat in categories)
-                    {
-                        <button onclick="filterCategory('@cat')" 
-                                class="tab-btn px-6 py-2.5 rounded-full text-xs font-semibold tracking-wider uppercase border border-white/10 hover:border-darkGold/50 text-gray-400 hover:text-white transition-all">
-                            @cat
-                        </button>
-                    }
-                }
             </div>
-
-            <!-- Menu Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                @foreach (var item in Model)
-                {
-                    <div class="menu-item-card group bg-white/5 border border-white/10 hover:border-darkGold/30 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300" 
-                         data-category="@item.PhanLoai">
-                        
-                        <div class="flex space-x-4">
-                            <!-- Thực phẩm hình ảnh Unsplash thật -->
-                            <div class="w-24 h-24 rounded-xl overflow-hidden bg-black/40 flex-shrink-0 border border-white/5 relative group">
-                                <img src="@GetFoodImageUrl(item.PhanLoai, item.TenMon, item.HinhAnh)" 
-                                     alt="@item.TenMon" 
-                                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
-                            </div>
-                            <!-- Info -->
-                            <div>
-                                <span class="text-[10px] text-darkGold uppercase tracking-widest font-semibold">@item.PhanLoai</span>
-                                <h3 class="font-serif text-base font-bold text-gray-100 mt-1">@item.TenMon</h3>
-                                <p class="text-xs text-gray-400 font-light mt-1.5 line-clamp-2 leading-relaxed">@item.MoTa</p>
-                            </div>
-                        </div>
-
-                        <!-- Price & Action -->
-                        <div class="flex items-center justify-between mt-6 pt-4 border-t border-white/5">
-                            <span class="text-sm font-bold text-darkGold">@item.Gia.ToString("N0") VNĐ</span>
-                            <button onclick="addToCart(@item.MaMonAn, '@item.TenMon', @item.Gia)" 
-                                    class="px-4 py-2 bg-white/5 border border-white/10 text-xs font-semibold uppercase tracking-wider text-white rounded-lg hover:bg-darkGold hover:text-black hover:border-darkGold transition-all">
-                                Thêm vào bàn
-                            </button>
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
-
-        <!-- Cột Bên Phải: Giỏ Hàng Của Khách (Glassmorphism Sticky) -->
-        <div id="booking" class="bg-black/50 border border-white/10 rounded-3xl p-6 md:p-8 backdrop-blur-xl sticky top-28">
-            <h2 class="font-serif text-xl font-bold border-b border-white/5 pb-4 flex items-center justify-between">
-                <span>Bàn Tiệc Của Bạn</span>
-                <span id="cart-count" class="text-xs px-2.5 py-1 bg-darkGold text-black font-semibold rounded-full">0</span>
-            </h2>
-
-            <!-- Danh sách món trong giỏ hàng -->
-            <div id="cart-items" class="divide-y divide-white/5 max-h-[300px] overflow-y-auto my-6 pr-2">
-                <!-- Chèn động bằng Javascript -->
-                <div class="py-8 text-center text-xs text-gray-500 flex flex-col items-center justify-center space-y-2">
-                    <i data-lucide="shopping-bag" class="w-8 h-8 text-gray-600"></i>
-                    <span>Bàn tiệc đang trống. <br/>Vui lòng chọn món để đặt bàn.</span>
-                </div>
-            </div>
-
-            <!-- Tổng kết tiền & Đặt bàn -->
-            <div class="border-t border-white/5 pt-6 space-y-4">
-                <div class="flex justify-between text-xs text-gray-400">
-                    <span>Tổng tiền món</span>
-                    <span id="cart-subtotal" class="font-bold text-white">0 VNĐ</span>
-                </div>
-
-                <!-- Form gửi đơn hàng -->
-                <form action="/Order/SubmitOrder" method="post" id="order-form">
-                    @Html.AntiForgeryToken()
-                    <!-- itemsJson chứa chuỗi mã món và số lượng: MaMonAn_SoLuong|... -->
-                    <input type="hidden" name="itemsJson" id="items-json-input" />
-
-                    <!-- Nhập mã giảm giá -->
-                    <div class="space-y-2 mb-6">
-                        <label for="voucherCode" class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Mã khuyến mại</label>
-                        <div class="flex space-x-2">
-                            <input type="text" id="voucherCode" name="voucherCode" 
-                                   class="flex-1 px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-xs focus:outline-none focus:border-darkGold" 
-                                   placeholder="VÍ DỤ: MUAHE26" />
-                        </div>
-                    </div>
-
-                    <!-- Nút Đặt Món -->
-                    <button type="submit" onclick="return validateAndSubmit(event)"
-                            class="w-full py-4 bg-darkGold text-black text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-lightGold hover:shadow-lg hover:shadow-darkGold/15 transition-all duration-300">
-                        Xác Nhận Đặt Bàn & Đặt Món
-                    </button>
-                </form>
-            </div>
-        </div>
-
+        </form>
     </div>
 </div>
 
 @section Scripts {
-    <script>
-        // Quản lý tab lọc món ăn
-        function filterCategory(category) {
-            // Đổi style button tab hoạt động
-            const buttons = document.querySelectorAll('.tab-btn');
-            buttons.forEach(btn => {
-                if (btn.innerText.trim().toLowerCase() === category.toLowerCase() || (category === 'All' && btn.innerText.trim() === 'Tất cả')) {
-                    btn.classList.add('bg-darkGold', 'text-black');
-                    btn.classList.remove('text-gray-400', 'border-white/10');
-                } else {
-                    btn.classList.remove('bg-darkGold', 'text-black');
-                    btn.classList.add('text-gray-400', 'border-white/10');
-                }
-            });
+<script>
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+    let cart = JSON.parse(localStorage.getItem('kiwamiCart') || '[]');
 
-            // Lọc các thẻ card
-            const cards = document.querySelectorAll('.menu-item-card');
-            cards.forEach(card => {
-                const cardCat = card.getAttribute('data-category');
-                if (category === 'All' || cardCat === category) {
-                    card.style.display = 'flex';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        }
+    const itemsPerPage = 8;
+    let currentPage = 1;
 
-        // ==========================================
-        // KHU VỰC QUẢN LÝ GIỎ HÀNG CLIENT (LOCALSTORAGE)
-        // ==========================================
-        let cart = [];
-        
-        // Trạng thái đăng nhập của người dùng được nạp từ Razor C#
-        const isAuthenticated = @(User.Identity?.IsAuthenticated == true ? "true" : "false");
+    function filterMenu() {
+        const input = document.getElementById('searchInput');
+        const filter = input ? input.value.toLowerCase() : '';
+        const cards = Array.from(document.getElementsByClassName('dish-card'));
 
-        // Tải giỏ hàng khi load trang
-        document.addEventListener("DOMContentLoaded", () => {
-            const savedCart = localStorage.getItem("kiwami_cart");
-            if (savedCart) {
-                cart = JSON.parse(savedCart);
-                renderCart();
+        let visibleCards = [];
+        cards.forEach(card => {
+            const title = card.querySelector('h3').textContent.toLowerCase();
+            if (title.indexOf(filter) > -1) {
+                visibleCards.push(card);
+            } else {
+                card.style.display = "none";
             }
         });
 
-        // Thêm món ăn vào giỏ
-        function addToCart(id, name, price) {
-            // Chặn nếu khách hàng chưa đăng nhập tài khoản đặt món
-            if (!isAuthenticated) {
-                alert("Bạn cần phải đăng ký một tài khoản trước khi thêm vào bàn!");
-                window.location.href = "/Account/Register";
-                return;
-            }
+        renderPagination(visibleCards, 1);
+    }
 
-            const existingItem = cart.find(item => item.id === id);
-            if (existingItem) {
-                existingItem.qty += 1;
+    function renderPagination(visibleCards, page) {
+        currentPage = page;
+        const totalPages = Math.ceil(visibleCards.length / itemsPerPage);
+        
+        visibleCards.forEach(card => card.style.display = "none");
+        
+        const start = (page - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+        for(let i = start; i < end && i < visibleCards.length; i++) {
+            visibleCards[i].style.display = "";
+        }
+
+        const controls = document.getElementById('pagination-controls');
+        if (!controls) return;
+        
+        if (totalPages <= 1) {
+            controls.innerHTML = '';
+            return;
+        }
+
+        let html = '';
+        for(let i = 1; i <= totalPages; i++) {
+            if (i === page) {
+                html += `<button class="w-8 h-8 rounded-full bg-darkGold text-black font-bold text-sm shadow-lg shadow-darkGold/20">${i}</button>`;
             } else {
-                cart.push({ id: id, name: name, price: price, qty: 1 });
-            }
-            saveCart();
-            renderCart();
-        }
-        window.addToCart = addToCart;
-
-        // Xóa / Giảm món ăn
-        function updateQty(id, delta) {
-            const item = cart.find(item => item.id === id);
-            if (item) {
-                item.qty += delta;
-                if (item.qty <= 0) {
-                    cart = cart.filter(i => i.id !== id);
-                }
-                saveCart();
-                renderCart();
+                html += `<button class="w-8 h-8 rounded-full bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-colors text-sm" onclick="goToPage(${i})">${i}</button>`;
             }
         }
-        window.updateQty = updateQty;
+        controls.innerHTML = html;
+    }
 
-        // Lưu giỏ hàng
-        function saveCart() {
-            localStorage.setItem("kiwami_cart", JSON.stringify(cart));
+    function goToPage(page) {
+        const input = document.getElementById('searchInput');
+        const filter = input ? input.value.toLowerCase() : '';
+        const cards = Array.from(document.getElementsByClassName('dish-card'));
+        const visibleCards = cards.filter(card => card.querySelector('h3').textContent.toLowerCase().indexOf(filter) > -1);
+        renderPagination(visibleCards, page);
+        // Scroll to top of menu
+        document.querySelector('.menu-hero').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function addToCart(id, name, price) {
+        const existing = cart.find(i => i.id === id);
+        if (existing) { existing.qty++; }
+        else { cart.push({ id, name, price, qty: 1, note: '' }); }
+        saveCart(); renderCart();
+        if (!document.getElementById('cart-sidebar').classList.contains('open')) toggleCart();
+    }
+
+    function removeFromCart(id) {
+        cart = cart.filter(i => i.id !== id);
+        saveCart(); renderCart();
+    }
+
+    function updateQty(id, delta) {
+        const item = cart.find(i => i.id === id);
+        if (item) {
+            item.qty += delta;
+            if (item.qty <= 0) { cart = cart.filter(i => i.id !== id); }
         }
+        saveCart(); renderCart();
+    }
 
-        // Render HTML giỏ hàng
-        function renderCart() {
-            const cartItemsContainer = document.getElementById("cart-items");
-            const cartCount = document.getElementById("cart-count");
-            const cartSubtotal = document.getElementById("cart-subtotal");
-            const itemsJsonInput = document.getElementById("items-json-input");
+    function clearCart() {
+        cart = []; saveCart(); renderCart();
+    }
 
-            if (cart.length === 0) {
-                cartItemsContainer.innerHTML = `
-                    <div class="py-8 text-center text-xs text-gray-500 flex flex-col items-center justify-center space-y-2">
-                        <i data-lucide="shopping-bag" class="w-8 h-8 text-gray-600"></i>
-                        <span>Bàn tiệc đang trống. <br/>Vui lòng chọn món để đặt bàn.</span>
-                    </div>
-                `;
-                cartCount.innerText = "0";
-                cartSubtotal.innerText = "0 VNĐ";
-                itemsJsonInput.value = "";
-                lucide.createIcons();
-                return;
-            }
+    function saveCart() { localStorage.setItem('kiwamiCart', JSON.stringify(cart)); }
 
-            // Tính toán
-            let totalCount = 0;
-            let subtotal = 0;
-            let html = "";
-            let jsonString = "";
+    function renderCart() {
+        const container = document.getElementById('cart-items');
+        const empty = document.getElementById('cart-empty');
+        const badge = document.getElementById('cart-badge');
+        const totalEl = document.getElementById('cart-total');
 
-            cart.forEach(item => {
-                totalCount += item.qty;
-                subtotal += item.price * item.qty;
-                jsonString += `${item.id}_${item.qty}|`;
-
-                html += `
-                    <div class="py-4 flex justify-between items-center text-xs">
-                        <div class="space-y-1">
-                            <span class="font-semibold text-gray-100">${item.name}</span>
-                            <span class="block text-gray-500">${(item.price * item.qty).toLocaleString('vi-VN')} VNĐ</span>
-                        </div>
-                        <div class="flex items-center space-x-2.5 border border-white/10 rounded-lg p-1 bg-white/5">
-                            <button onclick="updateQty(${item.id}, -1)" class="w-5 h-5 rounded hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white">-</button>
-                            <span class="w-4 text-center font-bold">${item.qty}</span>
-                            <button onclick="updateQty(${item.id}, 1)" class="w-5 h-5 rounded hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white">+</button>
-                        </div>
-                    </div>
-                `;
-            });
-
-            cartItemsContainer.innerHTML = html;
-            cartCount.innerText = totalCount;
-            cartSubtotal.innerText = subtotal.toLocaleString('vi-VN') + " VNĐ";
-            itemsJsonInput.value = jsonString; // Gán chuỗi ví dụ: "1_2|2_1|" để submit
+        if (cart.length === 0) {
+            empty.style.display = 'block';
+            container.querySelectorAll('.cart-item').forEach(e => e.remove());
+            badge.style.display = 'none';
+            totalEl.textContent = '0 ₫';
+            return;
         }
+        empty.style.display = 'none';
+        container.querySelectorAll('.cart-item').forEach(e => e.remove());
 
-        // Validate trước khi submit đơn hàng
-        function validateAndSubmit(event) {
-            event.preventDefault();
-            
-            if (cart.length === 0) {
-                alert("Bàn tiệc của bạn chưa có món ăn nào!");
-                return false;
-            }
+        let total = 0;
+        let totalQty = 0;
+        cart.forEach(item => {
+            total += item.price * item.qty;
+            totalQty += item.qty;
+            const div = document.createElement('div');
+            div.className = 'cart-item';
+            div.innerHTML = `
+                <div class="flex-1 min-w-0">
+                    <p class="text-white text-xs font-medium truncate">${item.name}</p>
+                    <p class="text-darkGold text-xs">${(item.price * item.qty).toLocaleString('vi-VN')} ₫</p>
+                </div>
+                <div class="cart-item-qty">
+                    <button class="qty-btn" onclick="updateQty(${item.id},-1)">−</button>
+                    <span class="text-white text-xs w-5 text-center">${item.qty}</span>
+                    <button class="qty-btn" onclick="updateQty(${item.id},1)">+</button>
+                    <button class="qty-btn ml-1" onclick="removeFromCart(${item.id})" style="color:#ef4444; border-color:rgba(239,68,68,0.3)">✕</button>
+                </div>`;
+            container.appendChild(div);
+        });
 
-            // Chặn từ phía Client nếu khách hàng chưa đăng nhập tài khoản
-            if (!isAuthenticated) {
-                alert("Bạn cần phải đăng nhập tài khoản trước khi đặt món!");
-                // Chuyển hướng sang trang Login và quay lại trang Order sau khi đăng nhập thành công
-                window.location.href = "/Account/Login?returnUrl=" + encodeURIComponent("/Order");
-                return false;
-            }
+        badge.textContent = totalQty;
+        badge.style.display = 'flex';
+        totalEl.textContent = total.toLocaleString('vi-VN') + ' ₫';
+    }
 
-            const form = document.getElementById("order-form");
-            
-            // Xóa giỏ hàng trong localStorage để tránh trùng lặp
-            localStorage.removeItem("kiwami_cart");
-            
-            // Gửi form
-            form.submit();
-        }
-    </script>
+    function toggleCart() {
+        document.getElementById('cart-sidebar').classList.toggle('open');
+    }
+
+    function proceedCheckout() {
+        if (cart.length === 0) { alert('Giỏ hàng đang trống!'); return; }
+        // Populate modal
+        const itemsStr = cart.map(i => `${i.id}_${i.qty}_${i.note || ''}`).join('|');
+        document.getElementById('items-json').value = itemsStr;
+
+        const modalItems = document.getElementById('modal-items');
+        modalItems.innerHTML = cart.map(i => `<div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span>${(i.price*i.qty).toLocaleString('vi-VN')} ₫</span></div>`).join('');
+
+        const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+        document.getElementById('modal-total').textContent = total.toLocaleString('vi-VN') + ' ₫';
+
+        document.getElementById('checkout-modal').classList.add('open');
+        document.getElementById('cart-sidebar').classList.remove('open');
+    }
+
+    function closeCheckout() {
+        document.getElementById('checkout-modal').classList.remove('open');
+    }
+
+    function toggleBanField(show) {
+        document.getElementById('soban-field').style.display = show ? 'block' : 'none';
+    }
+
+    // Init on load
+    document.addEventListener('DOMContentLoaded', () => {
+        renderCart();
+        filterMenu();
+    });
+    document.getElementById('checkout-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeCheckout();
+    });
+</script>
 }

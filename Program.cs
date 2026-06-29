@@ -25,6 +25,21 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<ApplicationDbContext>();
+        DbInitializer.Initialize(context);
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Có lỗi xảy ra khi tạo dữ liệu mẫu.");
+    }
+}
+
 // Luôn hiển thị lỗi chi tiết trên màn hình để dễ dàng gỡ lỗi (debug)
 app.UseDeveloperExceptionPage();
 

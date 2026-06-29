@@ -1,0 +1,98 @@
+@model IEnumerable<QuanAnNhatBan.Models.DonHang>
+@{
+    ViewData["Title"] = "Đơn Hàng Của Tôi";
+}
+
+<style>
+    .menu-hero {
+        background: linear-gradient(135deg, #0d0d0d 0%, #1a1208 50%, #0d0d0d 100%);
+        padding: 5rem 0 3rem;
+        text-align: center;
+        border-bottom: 1px solid rgba(197,168,128,0.15);
+    }
+</style>
+
+<section class="menu-hero">
+    <p class="text-xs text-gray-500 tracking-[0.3em] uppercase mb-3">KIWAMI RESTAURANT</p>
+    <h1 class="font-serif text-4xl md:text-5xl font-bold text-white mb-4">Đơn Hàng <span class="text-darkGold">Của Tôi</span></h1>
+</section>
+
+<main class="max-w-screen-md mx-auto px-4 py-12">
+    @if (!Model.Any())
+    {
+        <div class="text-center text-gray-500 py-10">
+            <p class="text-4xl mb-4">📜</p>
+            <p>Bạn chưa có đơn đặt món nào.</p>
+            <a href="/Order" class="inline-block mt-6 text-darkGold border border-darkGold px-6 py-2 rounded-full hover:bg-darkGold hover:text-black transition">Xem thực đơn ngay</a>
+        </div>
+    }
+    else
+    {
+        <div class="space-y-6">
+            @foreach (var order in Model)
+            {
+                <div class="bg-white/5 border border-white/10 rounded-xl p-6 shadow-xl">
+                    <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-4 pb-4 border-b border-white/10 gap-4">
+                        <div>
+                            <h3 class="text-xl text-white font-serif font-semibold">Đơn hàng #@order.MaDonHang</h3>
+                            <p class="text-sm text-gray-400 mt-1">@order.NgayDat.ToString("dd/MM/yyyy HH:mm") • 
+                                @if (order.LoaiDon == "TaiCho") { <span>Tại chỗ (Bàn @order.SoBan)</span> }
+                                else if (order.LoaiDon == "MangVe") { <span>Mang về</span> }
+                                else { <span>Giao hàng</span> }
+                            </p>
+                        </div>
+                        <div class="text-left md:text-right">
+                            <p class="text-darkGold font-bold text-xl mb-1">@order.TongTien.ToString("N0") ₫</p>
+                            <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase
+                                @(order.TrangThai == "Completed" ? "bg-green-900/40 text-green-400 border border-green-500/30" : 
+                                  order.TrangThai == "Cancelled" ? "bg-red-900/40 text-red-400 border border-red-500/30" : 
+                                  "bg-yellow-900/40 text-yellow-400 border border-yellow-500/30")">
+                                @(order.TrangThai == "Completed" ? "Đã hoàn thành" :
+                                  order.TrangThai == "Cancelled" ? "Đã hủy" : "Đang xử lý")
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        @if (order.ChiTietDonHangs != null)
+                        {
+                            foreach (var detail in order.ChiTietDonHangs)
+                            {
+                                <div class="flex items-center gap-4 text-sm bg-black/20 p-3 rounded-lg border border-white/5">
+                                    @if (!string.IsNullOrEmpty(detail.MonAn?.HinhAnh))
+                                    {
+                                        <img src="@detail.MonAn.HinhAnh" class="w-16 h-16 object-cover rounded-md shadow-md" alt="@detail.MonAn.TenMon" />
+                                    }
+                                    <div class="flex-1 text-gray-300">
+                                        <p class="font-semibold text-white text-base">@detail.MonAn?.TenMon</p>
+                                        <p class="text-xs text-gray-500 mt-1">x @detail.SoLuong</p>
+                                        @if (!string.IsNullOrEmpty(detail.GhiChu))
+                                        {
+                                            <p class="text-xs text-yellow-500/70 mt-1 italic">Ghi chú: @detail.GhiChu</p>
+                                        }
+                                    </div>
+                                    <div class="text-gray-300 font-medium">
+                                        @((detail.DonGia * detail.SoLuong).ToString("N0")) ₫
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(order.GhiChuDon))
+                    {
+                        <div class="mt-4 pt-4 border-t border-white/10">
+                            <p class="text-xs text-gray-400"><span class="font-semibold text-gray-300">Ghi chú đơn:</span> @order.GhiChuDon</p>
+                        </div>
+                    }
+                    @if (order.KhuyenMai != null)
+                    {
+                        <div class="mt-2 text-xs text-green-400">
+                            Áp dụng mã: <span class="font-semibold">@order.KhuyenMai.MaGiamGia</span> (@order.KhuyenMai.TenChuongTrinh)
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</main>

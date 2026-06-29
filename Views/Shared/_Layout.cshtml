@@ -298,10 +298,18 @@
             <!-- Navigation Links -->
             <div class="hidden md:flex items-center space-x-10 text-sm tracking-wider font-light uppercase text-gray-300">
                 <a href="/" class="hover:text-darkGold transition-colors duration-200">Trang chủ</a>
-                <a href="#about" class="hover:text-darkGold transition-colors duration-200">Câu chuyện</a>
-                <a href="#space" class="hover:text-darkGold transition-colors duration-200">Không gian</a>
+                <a href="/#about" class="hover:text-darkGold transition-colors duration-200">Câu chuyện</a>
+                <a href="/#space" class="hover:text-darkGold transition-colors duration-200">Không gian</a>
                 <a href="/Order" class="hover:text-darkGold transition-colors duration-200">Thực đơn</a>
-                <a href="/Order#booking" class="px-5 py-2 rounded-full border border-darkGold/30 text-darkGold hover:bg-darkGold hover:text-black transition-all duration-300">Đặt bàn</a>
+                <a href="/Order/DatBan" class="hover:text-darkGold transition-colors duration-200">Đặt bàn</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a href="/Order/MyOrders" class="hover:text-darkGold transition-colors duration-200">Đơn của tôi</a>
+                }
+                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                {
+                    <a href="/Admin/KitchenBoard" class="hover:text-amber-400 transition-colors duration-200 text-amber-500">🍳 Bếp</a>
+                }
             </div>
 
             <!-- User Authentication Status -->
@@ -325,6 +333,7 @@
             </div>
         </nav>
     </header>
+
 
     <main role="main" class="pt-20">
         @RenderBody()

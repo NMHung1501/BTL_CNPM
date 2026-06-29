@@ -1,0 +1,107 @@
+@{
+    ViewData["Title"] = "Đặt Bàn Trước - KIWAMI";
+}
+
+<style>
+.hero-book { background: linear-gradient(135deg, #0d0d0d 0%, #1a1208 60%, #0d0d0d 100%); padding: 5rem 0 3rem; text-align: center; border-bottom: 1px solid rgba(197,168,128,0.15); }
+.form-card { background: rgba(255,255,255,0.02); border: 1px solid rgba(197,168,128,0.12); border-radius: 1.25rem; }
+.form-input { width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 0.5rem; color: #f3f4f6; padding: 0.7rem 1rem; font-size: 0.875rem; transition: border-color 0.2s; }
+.form-input:focus { border-color: rgba(197,168,128,0.5); outline: none; }
+.form-label { display: block; font-size: 0.7rem; color: #9ca3af; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.5rem; }
+.time-btn { padding: 0.5rem 1rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.1); color: #9ca3af; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
+.time-btn:hover, .time-btn.selected { background: rgba(197,168,128,0.12); border-color: rgba(197,168,128,0.4); color: #C5A880; }
+</style>
+
+<!-- Hero -->
+<section class="hero-book">
+    <p class="text-xs text-gray-500 tracking-[0.3em] uppercase mb-3">KIWAMI RESTAURANT</p>
+    <h1 class="font-serif text-4xl md:text-5xl font-bold text-white mb-4">Đặt Bàn <span class="text-darkGold">Trước</span></h1>
+    <p class="text-gray-400 text-sm max-w-lg mx-auto">Đảm bảo chỗ ngồi lý tưởng trong không gian ẩm thực đẳng cấp. Chúng tôi sẽ xác nhận qua điện thoại trong vòng 30 phút.</p>
+</section>
+
+<div class="max-w-xl mx-auto px-4 py-12">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="mb-6 px-5 py-4 bg-green-900/30 border border-green-500/30 rounded-xl text-green-400 text-sm">
+            ✓ @TempData["SuccessMessage"]
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="mb-6 px-5 py-4 bg-red-900/30 border border-red-500/30 rounded-xl text-red-400 text-sm">
+            ✗ @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <div class="form-card p-8">
+        <form method="post" action="/Order/DatBan">
+            <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAndStoreTokens(ViewContext.HttpContext).RequestToken" />
+            <input type="hidden" name="gioUuTien" id="gioUuTien" value="12:00" />
+
+            <div class="space-y-5">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="form-label">Họ và tên *</label>
+                        <input type="text" name="hoTen" required placeholder="Nguyễn Văn A" class="form-input" />
+                    </div>
+                    <div>
+                        <label class="form-label">Số điện thoại *</label>
+                        <input type="tel" name="soDienThoai" required placeholder="0912 345 678" class="form-input" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="form-label">Ngày đến *</label>
+                        <input type="date" name="ngayDen" required min="@DateTime.Now.AddDays(1).ToString("yyyy-MM-dd")" class="form-input" />
+                    </div>
+                    <div>
+                        <label class="form-label">Số người *</label>
+                        <select name="soNguoi" class="form-input">
+                            @for (int i = 1; i <= 20; i++) { <option value="@i" style="background-color: #1a1208; color: #f3f4f6;">@i người</option> }
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Giờ ưu tiên -->
+                <div>
+                    <label class="form-label">Giờ ưu tiên</label>
+                    <div class="flex flex-wrap gap-2" id="time-buttons">
+                        @foreach (var t in new[] {"11:00","11:30","12:00","12:30","17:30","18:00","18:30","19:00","19:30","20:00","20:30"})
+                        {
+                            <button type="button" class="time-btn @(t == "12:00" ? "selected" : "")"
+                                onclick="selectTime('@t', this)">@t</button>
+                        }
+                    </div>
+                </div>
+
+                <div>
+                    <label class="form-label">Ghi chú (dịp đặc biệt, yêu cầu riêng...)</label>
+                    <textarea name="ghiChu" rows="3" placeholder="VD: Sinh nhật, cần ghế trẻ em, dị ứng hải sản..." class="form-input resize-none"></textarea>
+                </div>
+
+                <div class="bg-darkGold/5 border border-darkGold/20 rounded-xl p-4 text-xs text-gray-400 space-y-1">
+                    <p>🕐 Đặt bàn có hiệu lực trong <strong class="text-gray-200">30 phút</strong> đầu từ giờ hẹn.</p>
+                    <p>📞 Chúng tôi sẽ gọi xác nhận <strong class="text-gray-200">trước 2 tiếng</strong> theo giờ hẹn.</p>
+                    <p>✅ Đặt bàn trước giúp đảm bảo chỗ ngồi và dịch vụ tốt nhất cho bạn.</p>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 bg-darkGold text-black font-semibold rounded-xl hover:bg-lightGold transition-colors text-sm">
+                    📅 Xác nhận đặt bàn
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+
+@section Scripts {
+<script>
+    function selectTime(time, el) {
+        document.getElementById('gioUuTien').value = time;
+        document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('selected'));
+        el.classList.add('selected');
+    }
+</script>
+}

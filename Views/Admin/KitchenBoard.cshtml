@@ -1,0 +1,176 @@
+@model IEnumerable<QuanAnNhatBan.Models.ChiTietDonHang>
+@{
+    ViewData["Title"] = "Bảng Bếp - Kitchen Board";
+    var pending = Model.Where(c => c.TrangThaiMon == "Pending").ToList();
+    var preparing = Model.Where(c => c.TrangThaiMon == "Preparing").ToList();
+    var ready = Model.Where(c => c.TrangThaiMon == "Ready").ToList();
+}
+
+<style>
+.kitchen-col {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 1rem; min-height: 300px;
+}
+.kitchen-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 0.75rem; padding: 0.9rem 1rem;
+    transition: border-color 0.2s, transform 0.2s;
+}
+.kitchen-card:hover { border-color: rgba(197,168,128,0.25); transform: translateX(2px); }
+.status-btn {
+    padding: 0.3rem 0.8rem; border-radius: 1rem; font-size: 0.65rem;
+    font-weight: 600; letter-spacing: 0.05em; cursor: pointer;
+    border: 1px solid; transition: all 0.2s;
+}
+.col-pending { border-top: 3px solid #6b7280; }
+.col-preparing { border-top: 3px solid #f59e0b; }
+.col-ready { border-top: 3px solid #10b981; }
+#refresh-bar { animation: countdown 30s linear infinite; }
+@@keyframes countdown { from { width: 100%; } to { width: 0%; } }
+</style>
+
+<div class="max-w-screen-xl mx-auto px-4 py-8">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="font-serif text-3xl text-white">🍳 Kitchen Board</h1>
+            <p class="text-gray-500 text-sm mt-1">Theo dõi và cập nhật trạng thái từng món đặt</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="text-xs text-gray-500">Auto-refresh 30s</div>
+            <div class="w-24 h-1 bg-white/10 rounded-full overflow-hidden">
+                <div id="refresh-bar" class="h-full bg-darkGold"></div>
+            </div>
+            <button onclick="location.reload()" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 text-xs hover:bg-white/10 transition-colors">↻ Refresh</button>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="mb-4 px-4 py-3 bg-green-900/30 border border-green-500/30 rounded-lg text-green-400 text-sm">✓ @TempData["SuccessMessage"]</div>
+    }
+
+    <!-- Kanban Columns -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Column 1: Pending -->
+        <div class="kitchen-col col-pending p-4">
+            <div class="flex items-center gap-2 mb-4">
+                <span class="w-2.5 h-2.5 rounded-full bg-gray-500"></span>
+                <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Chờ chế biến</h2>
+                <span class="ml-auto text-xs bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full">@pending.Count</span>
+            </div>
+            <div class="space-y-3">
+                @if (!pending.Any()) { <p class="text-center text-gray-600 text-xs py-8">Không có món chờ</p> }
+                @foreach (var item in pending)
+                {
+                    <div class="kitchen-card">
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <div>
+                                <p class="text-white text-sm font-medium">@item.MonAn?.TenMon</p>
+                                <p class="text-gray-400 text-xs">
+                                    @(item.DonHang?.LoaiDon == "TaiCho" && item.DonHang.SoBan.HasValue ? $"Bàn {item.DonHang.SoBan}" : (item.DonHang?.LoaiDon == "MangVe" ? "🥡 Mang về" : "🛵 Giao hàng"))
+                                    · Đơn #@item.MaDonHang
+                                </p>
+                            </div>
+                            <span class="text-gray-400 font-bold">×@item.SoLuong</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(item.GhiChu))
+                        {
+                            <p class="text-amber-400 text-xs mb-2">📝 @item.GhiChu</p>
+                        }
+                        <form method="post" action="/Admin/UpdateMonStatus" class="mt-2">
+                            <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAndStoreTokens(ViewContext.HttpContext).RequestToken" />
+                            <input type="hidden" name="maChiTiet" value="@item.MaChiTiet" />
+                            <input type="hidden" name="trangThai" value="Preparing" />
+                            <button type="submit" class="status-btn border-amber-500/40 text-amber-400 hover:bg-amber-500/20 w-full">▶ Bắt đầu nấu</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Column 2: Preparing -->
+        <div class="kitchen-col col-preparing p-4">
+            <div class="flex items-center gap-2 mb-4">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                <h2 class="text-sm font-semibold text-amber-300 uppercase tracking-wider">Đang nấu</h2>
+                <span class="ml-auto text-xs bg-amber-900/50 text-amber-300 px-2 py-0.5 rounded-full">@preparing.Count</span>
+            </div>
+            <div class="space-y-3">
+                @if (!preparing.Any()) { <p class="text-center text-gray-600 text-xs py-8">Không có món đang nấu</p> }
+                @foreach (var item in preparing)
+                {
+                    <div class="kitchen-card" style="border-color: rgba(245,158,11,0.2)">
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <div>
+                                <p class="text-white text-sm font-medium">@item.MonAn?.TenMon</p>
+                                <p class="text-gray-400 text-xs">
+                                    @(item.DonHang?.LoaiDon == "TaiCho" && item.DonHang.SoBan.HasValue ? $"Bàn {item.DonHang.SoBan}" : "Mang/Giao")
+                                    · Đơn #@item.MaDonHang
+                                </p>
+                            </div>
+                            <span class="text-amber-400 font-bold">×@item.SoLuong</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(item.GhiChu))
+                        {
+                            <p class="text-amber-400 text-xs mb-2">📝 @item.GhiChu</p>
+                        }
+                        <form method="post" action="/Admin/UpdateMonStatus">
+                            <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAndStoreTokens(ViewContext.HttpContext).RequestToken" />
+                            <input type="hidden" name="maChiTiet" value="@item.MaChiTiet" />
+                            <input type="hidden" name="trangThai" value="Ready" />
+                            <button type="submit" class="status-btn border-green-500/40 text-green-400 hover:bg-green-500/20 w-full">✓ Xong - Sẵn sàng lên</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Column 3: Ready -->
+        <div class="kitchen-col col-ready p-4">
+            <div class="flex items-center gap-2 mb-4">
+                <span class="w-2.5 h-2.5 rounded-full bg-green-400"></span>
+                <h2 class="text-sm font-semibold text-green-300 uppercase tracking-wider">Sẵn sàng phục vụ</h2>
+                <span class="ml-auto text-xs bg-green-900/50 text-green-300 px-2 py-0.5 rounded-full">@ready.Count</span>
+            </div>
+            <div class="space-y-3">
+                @if (!ready.Any()) { <p class="text-center text-gray-600 text-xs py-8">Không có món sẵn sàng</p> }
+                @foreach (var item in ready)
+                {
+                    <div class="kitchen-card" style="border-color: rgba(16,185,129,0.25)">
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <div>
+                                <p class="text-white text-sm font-medium">@item.MonAn?.TenMon</p>
+                                <p class="text-gray-400 text-xs">
+                                    @(item.DonHang?.LoaiDon == "TaiCho" && item.DonHang.SoBan.HasValue ? $"Bàn {item.DonHang.SoBan}" : "Mang/Giao")
+                                    · Đơn #@item.MaDonHang
+                                </p>
+                            </div>
+                            <span class="text-green-400 font-bold">×@item.SoLuong</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(item.GhiChu))
+                        {
+                            <p class="text-amber-400 text-xs mb-2">📝 @item.GhiChu</p>
+                        }
+                        <form method="post" action="/Admin/UpdateMonStatus">
+                            <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAndStoreTokens(ViewContext.HttpContext).RequestToken" />
+                            <input type="hidden" name="maChiTiet" value="@item.MaChiTiet" />
+                            <input type="hidden" name="trangThai" value="Served" />
+                            <button type="submit" class="status-btn border-blue-500/40 text-blue-400 hover:bg-blue-500/20 w-full">🍽 Đã phục vụ</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+
+@section Scripts {
+<script>
+    // Auto-refresh every 30 seconds
+    setTimeout(() => location.reload(), 30000);
+</script>
+}

@@ -50,29 +50,29 @@
                     <i data-lucide="layout-dashboard" class="w-4 h-4 text-darkGold"></i>
                     <span>Tổng quan</span>
                 </a>
+                <a href="/Admin/KitchenBoard" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-amber-500 hover:text-amber-400 hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="flame" class="w-4 h-4"></i>
+                    <span>Bảng bếp (Live)</span>
+                </a>
                 <a href="/Admin/DonHang" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
                     <i data-lucide="shopping-cart" class="w-4 h-4"></i>
                     <span>Đơn hàng</span>
                 </a>
-                <a href="/Admin/DatBan" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                <a href="/Admin/DatBanTruocList" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
                     <i data-lucide="calendar" class="w-4 h-4"></i>
                     <span>Duyệt đặt bàn</span>
                 </a>
                 <a href="/Admin/MonAn" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
                     <i data-lucide="chef-hat" class="w-4 h-4"></i>
-                    <span>Thực đơn (Món ăn)</span>
+                    <span>Thực đơn</span>
+                </a>
+                <a href="/Admin/ThanhToanList" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
+                    <i data-lucide="credit-card" class="w-4 h-4"></i>
+                    <span>Thanh toán</span>
                 </a>
                 <a href="/Admin/DanhGia" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
                     <i data-lucide="star" class="w-4 h-4"></i>
-                    <span>Xem đánh giá</span>
-                </a>
-                <a href="#" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
-                    <i data-lucide="users" class="w-4 h-4"></i>
-                    <span>Khách hàng</span>
-                </a>
-                <a href="#" class="flex items-center space-x-3.5 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 border-l-2 border-transparent hover:border-white/10 rounded-r-xl transition-all">
-                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-                    <span>Báo cáo doanh thu</span>
+                    <span>Đánh giá</span>
                 </a>
             </nav>
         </div>
@@ -223,9 +223,10 @@
                     </div>
 
                     <div class="space-y-4">
-                        @if (ViewBag.RecentOrders != null)
+                        @{ var recentOrders = ViewBag.RecentOrders as List<QuanAnNhatBan.Models.DonHang>; }
+                        @if (recentOrders != null)
                         {
-                            foreach (var order in ViewBag.RecentOrders as List<QuanAnNhatBan.Models.DonHang>)
+                            foreach (var order in recentOrders)
                             {
                                 <div class="flex items-center justify-between text-xs">
                                     <div class="space-y-1">

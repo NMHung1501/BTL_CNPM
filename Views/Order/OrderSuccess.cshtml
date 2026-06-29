@@ -1,88 +1,82 @@
 @model QuanAnNhatBan.Models.DonHang
 @{
-    ViewData["Title"] = "Đặt Món Thành Công";
+    ViewData["Title"] = $"Đặt món thành công - Đơn #{Model.MaDonHang}";
+    var loaiText = Model.LoaiDon switch { "TaiCho" => "Tại chỗ", "MangVe" => "Mang về", _ => "Giao hàng" };
 }
 
-<div class="min-h-[75vh] flex items-center justify-center px-6 py-12 bg-[#0A0A0A]">
-    <div class="max-w-xl w-full bg-black/60 border border-white/10 backdrop-blur-xl p-8 md:p-10 rounded-3xl text-center space-y-8 shadow-2xl">
-        
-        <!-- Icon thành công -->
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-            <i data-lucide="check" class="w-8 h-8"></i>
-        </div>
+<style>
+.success-hero { background: radial-gradient(ellipse at center, rgba(197,168,128,0.08) 0%, transparent 70%); padding: 4rem 0 3rem; text-align: center; }
+.success-icon { width: 80px; height: 80px; border-radius: 50%; background: rgba(16,185,129,0.12); border: 2px solid rgba(16,185,129,0.3); display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 1.5rem; animation: pulse-success 2s infinite; }
+@@keyframes pulse-success { 0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.3); } 50% { box-shadow: 0 0 0 16px rgba(16,185,129,0); } }
+.order-card { background: rgba(255,255,255,0.02); border: 1px solid rgba(197,168,128,0.1); border-radius: 1rem; }
+</style>
 
-        <!-- Tiêu đề -->
+<div class="success-hero">
+    <div class="success-icon">✓</div>
+    <h1 class="font-serif text-4xl text-white mb-2">Đặt Món Thành Công!</h1>
+    <p class="text-gray-400">Mã đơn hàng: <span class="text-darkGold font-bold text-lg">#@Model.MaDonHang</span></p>
+</div>
+
+<div class="max-w-lg mx-auto px-4 py-8 space-y-5">
+    <!-- Order Info -->
+    <div class="order-card p-5 space-y-3">
+        <h2 class="text-sm text-gray-400 uppercase tracking-wider mb-3">Thông Tin Đơn Hàng</h2>
+        <div class="flex justify-between text-sm">
+            <span class="text-gray-400">Loại đơn</span>
+            <span class="text-white">@loaiText @(Model.SoBan.HasValue ? $"– Bàn {Model.SoBan}" : "")</span>
+        </div>
+        <div class="flex justify-between text-sm">
+            <span class="text-gray-400">Thời gian</span>
+            <span class="text-white">@Model.NgayDat.ToString("HH:mm – dd/MM/yyyy")</span>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.GhiChuDon))
+        {
+            <div class="flex justify-between text-sm">
+                <span class="text-gray-400">Ghi chú</span>
+                <span class="text-white">@Model.GhiChuDon</span>
+            </div>
+        }
+    </div>
+
+    <!-- Items -->
+    <div class="order-card p-5">
+        <h2 class="text-sm text-gray-400 uppercase tracking-wider mb-3">Danh Sách Món</h2>
         <div class="space-y-2">
-            <h1 class="font-serif text-3xl font-bold tracking-wide">Đặt Bàn Thành Công!</h1>
-            <p class="text-xs text-gray-400">Cảm ơn quý khách đã tin tưởng lựa chọn KIWAMI Restaurant.</p>
-        </div>
-
-        <!-- Thông tin đơn hàng (Hóa đơn tóm tắt) -->
-        <div class="bg-white/5 border border-white/5 rounded-2xl p-6 text-left space-y-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-darkGold border-b border-white/5 pb-2.5">Hóa Đơn Chi Tiết</h3>
-            
-            <div class="text-xs space-y-2.5">
-                <div class="flex justify-between">
-                    <span class="text-gray-400">Mã đơn hàng:</span>
-                    <span class="font-semibold text-white">#@Model.MaDonHang</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-gray-400">Thời gian đặt:</span>
-                    <span class="text-white">@Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-gray-400">Trạng thái đơn:</span>
-                    <span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-400 font-semibold">
-                        @Model.TrangThai
-                    </span>
-                </div>
-            </div>
-
-            <!-- Các món ăn -->
-            <div class="border-t border-white/5 pt-4 space-y-3">
-                <span class="text-[10px] uppercase tracking-widest text-gray-500 font-bold block">Danh sách món ăn</span>
-                @if (Model.ChiTietDonHangs != null)
+            @if (Model.ChiTietDonHangs != null)
+            {
+                @foreach (var item in Model.ChiTietDonHangs)
                 {
-                    foreach (var item in Model.ChiTietDonHangs)
-                    {
-                        <div class="flex justify-between text-xs">
-                            <span class="text-gray-300">@item.MonAn?.TenMon <span class="text-gray-500 ml-1">x @item.SoLuong</span></span>
-                            <span class="text-white">@((item.DonGia * item.SoLuong).ToString("N0")) VNĐ</span>
+                    <div class="flex justify-between items-center py-2 border-b border-white/5 last:border-0 text-sm">
+                        <div>
+                            <span class="text-white">@item.MonAn?.TenMon</span>
+                            <span class="text-gray-500 ml-2">x@item.SoLuong</span>
+                            @if (!string.IsNullOrEmpty(item.GhiChu))
+                            {
+                                <p class="text-xs text-amber-400">GC: @item.GhiChu</p>
+                            }
                         </div>
-                    }
-                }
-            </div>
-
-            <!-- Khuyến mại & Tổng tiền -->
-            <div class="border-t border-white/5 pt-4 space-y-2 text-xs">
-                @if (Model.KhuyenMai != null)
-                {
-                    <div class="flex justify-between text-emerald-400">
-                        <span>Khuyến mại áp dụng:</span>
-                        <span>@Model.KhuyenMai.TenChuongTrinh (@Model.KhuyenMai.MaGiamGia)</span>
+                        <span class="text-gray-300">@((item.DonGia * item.SoLuong).ToString("N0")) d</span>
                     </div>
                 }
-                <div class="flex justify-between text-sm font-bold border-t border-white/5 pt-3">
-                    <span class="text-darkGold">Tổng thanh toán:</span>
-                    <span class="text-darkGold">@Model.TongTien.ToString("N0") VNĐ</span>
-                </div>
-            </div>
+            }
         </div>
-
-        <!-- Hướng dẫn kế tiếp -->
-        <p class="text-[11px] text-gray-500 leading-relaxed max-w-sm mx-auto">
-            Nhân viên lễ tân sẽ liên hệ trực tiếp với quý khách qua số điện thoại đăng ký trong vòng 5 phút để xác nhận vị trí bàn ăn. Xin quý khách vui lòng giữ máy.
-        </p>
-
-        <!-- Nút thao tác -->
-        <div class="pt-4 flex flex-col sm:flex-row justify-center gap-4">
-            <a href="/Order" class="px-6 py-3 bg-white/5 hover:bg-white/10 text-xs font-semibold uppercase tracking-wider rounded-xl border border-white/10 transition-colors">
-                Tiếp Tục Chọn Món
-            </a>
-            <a href="/" class="px-6 py-3 bg-darkGold hover:bg-lightGold text-black font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md shadow-darkGold/10">
-                Về Trang Chủ
-            </a>
+        <div class="mt-3 pt-3 border-t border-white/10 flex justify-between font-semibold">
+            <span class="text-gray-300">Tổng cộng</span>
+            <span class="text-darkGold text-lg">@Model.TongTien.ToString("N0") ₫</span>
         </div>
+    </div>
 
+    <!-- Payment info -->
+    <div class="order-card p-5 bg-amber-900/10 border-amber-500/20">
+        <p class="text-amber-300 text-sm">Thanh toán tại quầy sau khi dùng bữa. Chấp nhận tiền mặt, thẻ và chuyển khoản.</p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+        <a href="/Order" class="py-3 text-center border border-white/10 rounded-xl text-sm text-gray-300 hover:bg-white/5 transition-colors">
+            Tiếp tục chọn món
+        </a>
+        <a href="/Order/MyOrders" class="py-3 text-center bg-darkGold text-black font-semibold rounded-xl text-sm hover:bg-lightGold transition-colors">
+            Xem đơn của tôi
+        </a>
     </div>
 </div>
